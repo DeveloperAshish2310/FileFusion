@@ -32,6 +32,12 @@
                     @endif
 
                     <div class="ff-quick-row">
+                        <button type="button" class="ff-quick-btn js-open-private-window" data-url="{{ $link->url }}" data-title="{{ $link->title ?? 'Link' }}" title="Open in Private Mini-Window 🕶️">
+                            <i data-lucide="shield" class="w-[15px] h-[15px]"></i>
+                        </button>
+                        <button type="button" class="ff-quick-btn js-open-inapp-preview" data-url="{{ $link->url }}" data-title="{{ $link->title ?? 'Link' }}" title="In-App Web Preview">
+                            <i data-lucide="maximize-2" class="w-[15px] h-[15px]"></i>
+                        </button>
                         <button type="button" class="ff-quick-btn js-copy-url-btn" data-url="{{ $link->url }}" title="Copy Link URL">
                             <i data-lucide="copy" class="w-[15px] h-[15px]"></i>
                         </button>
@@ -171,7 +177,13 @@
                     <span class="ff-list-cell ff-hide-mobile"
                         style="width:130px;">{{ $link->created_at->format('M d, Y') }}</span>
 
-                    <span class="ff-row ff-hide-mobile" style="width:140px; gap:4px; justify-content:flex-end;">
+                    <span class="ff-row ff-hide-mobile" style="width:190px; gap:4px; justify-content:flex-end;">
+                        <button type="button" class="ff-menu-btn js-open-private-window" data-url="{{ $link->url }}" data-title="{{ $link->title ?? 'Link' }}" title="Open in Private Mini-Window 🕶️">
+                            <i data-lucide="shield" class="w-[14px] h-[14px]"></i>
+                        </button>
+                        <button type="button" class="ff-menu-btn js-open-inapp-preview" data-url="{{ $link->url }}" data-title="{{ $link->title ?? 'Link' }}" title="In-App Web Preview">
+                            <i data-lucide="maximize-2" class="w-[14px] h-[14px]"></i>
+                        </button>
                         <button type="button" class="ff-menu-btn js-copy-url-btn" data-url="{{ $link->url }}" title="Copy Link URL">
                             <i data-lucide="copy" class="w-[14px] h-[14px]"></i>
                         </button>

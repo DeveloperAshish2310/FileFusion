@@ -1,6 +1,6 @@
 {
   "node_modules/@capacitor/app/dist/esm/web.js": {
-    "file": "assets/web-DkybbqTO.js",
+    "file": "assets/web-CTq-XYne.js",
     "name": "web",
     "src": "node_modules/@capacitor/app/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "node_modules/@capacitor/device/dist/esm/web.js": {
-    "file": "assets/web-BuLe5MXQ.js",
+    "file": "assets/web-DHSLd5jt.js",
     "name": "web",
     "src": "node_modules/@capacitor/device/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -18,7 +18,7 @@
     ]
   },
   "node_modules/@capacitor/haptics/dist/esm/web.js": {
-    "file": "assets/web-BfpAtFr2.js",
+    "file": "assets/web-D0MedQsD.js",
     "name": "web",
     "src": "node_modules/@capacitor/haptics/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -27,7 +27,7 @@
     ]
   },
   "node_modules/@capacitor/local-notifications/dist/esm/web.js": {
-    "file": "assets/web-BTyVsrdw.js",
+    "file": "assets/web-D9nUK9Vr.js",
     "name": "web",
     "src": "node_modules/@capacitor/local-notifications/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -36,7 +36,7 @@
     ]
   },
   "node_modules/@capacitor/network/dist/esm/web.js": {
-    "file": "assets/web-B70CTI5a.js",
+    "file": "assets/web-D00l55rW.js",
     "name": "web",
     "src": "node_modules/@capacitor/network/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -45,7 +45,7 @@
     ]
   },
   "node_modules/@capacitor/share/dist/esm/index.js": {
-    "file": "assets/index-79ev2yfG.js",
+    "file": "assets/index-ChAqGBHm.js",
     "name": "index",
     "src": "node_modules/@capacitor/share/dist/esm/index.js",
     "isDynamicEntry": true,
@@ -57,7 +57,7 @@
     ]
   },
   "node_modules/@capacitor/share/dist/esm/web.js": {
-    "file": "assets/web-BaUbuGDK.js",
+    "file": "assets/web-BrCBpIBY.js",
     "name": "web",
     "src": "node_modules/@capacitor/share/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -66,12 +66,12 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-DCgDZdER.css",
+    "file": "assets/app-BtgKlM1G.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DhD3grYX.js",
+    "file": "assets/app-C6FT_f6l.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

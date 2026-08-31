@@ -7,7 +7,11 @@
     "cleartext": true,
     "androidScheme": "https",
     "allowNavigation": [
-      "*"
+      "192.168.*",
+      "10.0.*",
+      "localhost",
+      "127.0.0.1",
+      "*.local"
     ]
   },
   "plugins": {

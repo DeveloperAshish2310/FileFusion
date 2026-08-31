@@ -452,6 +452,126 @@
                 }
             }
 
+            function openInBrowser(url) {
+                if (!url) return;
+                var targetUrl = String(url).trim();
+                if (!targetUrl.match(/^[a-zA-Z]+:\/\//) && !targetUrl.startsWith('mailto:') && !targetUrl.startsWith('tel:')) {
+                    targetUrl = 'https://' + targetUrl;
+                }
+
+                // 1. Android Native Java Bridge
+                if (window.FileFusionAndroidBrowser && typeof window.FileFusionAndroidBrowser.openBrowser === 'function') {
+                    try {
+                        if (window.FileFusionAndroidBrowser.openBrowser(targetUrl)) return true;
+                    } catch (e) {
+                        console.warn('Native browser bridge error:', e);
+                    }
+                }
+
+                // 2. Capacitor native platform
+                if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+                    try {
+                        window.open(targetUrl, '_system');
+                        return true;
+                    } catch (e) {}
+                }
+
+                // 3. Web / PWA / Desktop fallback
+                try {
+                    var win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                    if (win) {
+                        try { win.opener = null; } catch(e) {}
+                        return win;
+                    }
+                } catch(e) {}
+
+                return true;
+            }
+
+            function openPrivateWindow(url, title) {
+                if (!url) return;
+                haptic('selection');
+                var w = Math.min(1040, Math.round(window.screen.availWidth * 0.88));
+                var h = Math.min(780, Math.round(window.screen.availHeight * 0.88));
+                var left = Math.max(0, Math.round((window.screen.availWidth - w) / 2) + (window.screenLeft || window.screenX || 0));
+                var top = Math.max(0, Math.round((window.screen.availHeight - h) / 2) + (window.screenTop || window.screenY || 0));
+                var features = 'width=' + w + ',height=' + h + ',top=' + top + ',left=' + left + ',menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=yes';
+                
+                try {
+                    var win = window.open(url, '_blank', features);
+                    if (win) {
+                        try { win.opener = null; } catch(e) {}
+                        win.focus();
+                        toast('Opened in Private Mini-Window 🕶️', 'info', 2000);
+                        return win;
+                    }
+                } catch(e) {}
+                
+                // Fallback if popup blocker or mobile
+                window.open(url, '_blank', 'noopener,noreferrer');
+            }
+
+            function openInAppPreview(url, title) {
+                if (!url) return;
+                haptic('selection');
+                var modal = document.getElementById('ffInAppBrowserModal');
+                var iframe = document.getElementById('ffInAppBrowserIframe');
+                var titleEl = document.getElementById('ffInAppBrowserTitle');
+                var urlText = document.getElementById('ffInAppBrowserUrlText');
+                var openExtBtn = document.getElementById('ffInAppBrowserExtBtn');
+                var noticeExtLink = document.getElementById('ffInAppNoticeExtLink');
+                var openPrivateBtn = document.getElementById('ffInAppBrowserPrivateBtn');
+                var copyBtn = document.getElementById('ffInAppBrowserCopyBtn');
+
+                if (modal && iframe) {
+                    if (titleEl) titleEl.textContent = title || 'Web Preview';
+                    if (urlText) urlText.textContent = url;
+                    if (openExtBtn) openExtBtn.href = url;
+                    if (noticeExtLink) noticeExtLink.href = url;
+                    if (openPrivateBtn) openPrivateBtn.setAttribute('data-url', url);
+                    if (copyBtn) copyBtn.setAttribute('data-url', url);
+
+                    iframe.src = 'about:blank';
+                    modal.style.display = 'flex';
+                    document.body.style.overflow = 'hidden';
+
+                    setTimeout(function() {
+                        iframe.src = url;
+                    }, 60);
+                    icons();
+                }
+            }
+
+            function closeInAppPreview() {
+                var modal = document.getElementById('ffInAppBrowserModal');
+                var iframe = document.getElementById('ffInAppBrowserIframe');
+                if (modal) {
+                    modal.style.display = 'none';
+                    document.body.style.overflow = '';
+                    if (iframe) iframe.src = 'about:blank';
+                }
+            }
+
+            function toggleInAppMaximize() {
+                var win = document.getElementById('ffInAppBrowserWindow');
+                if (win) win.classList.toggle('is-maximized');
+            }
+
+            function reloadInAppPreview() {
+                var iframe = document.getElementById('ffInAppBrowserIframe');
+                var urlText = document.getElementById('ffInAppBrowserUrlText');
+                if (iframe && urlText && urlText.textContent && urlText.textContent !== 'https://...') {
+                    var curr = urlText.textContent;
+                    iframe.src = 'about:blank';
+                    setTimeout(function() { iframe.src = curr; }, 80);
+                }
+            }
+
+            window.ffOpenBrowser = openInBrowser;
+            window.ffOpenPrivateWindow = openPrivateWindow;
+            window.ffOpenInAppPreview = openInAppPreview;
+            window.ffCloseInAppPreview = closeInAppPreview;
+
             return {
                 setTheme: setTheme,
                 setAccent: setAccent,
@@ -470,6 +590,12 @@
                 haptic: haptic,
                 openBottomSheet: openBottomSheet,
                 closeBottomSheet: closeBottomSheet,
+                openInBrowser: openInBrowser,
+                openPrivateWindow: openPrivateWindow,
+                openInAppPreview: openInAppPreview,
+                closeInAppPreview: closeInAppPreview,
+                toggleInAppMaximize: toggleInAppMaximize,
+                reloadInAppPreview: reloadInAppPreview,
                 theme: function() {
                     return root.dataset.theme;
                 },
@@ -569,6 +695,63 @@
                             }
                         }, 1800);
                     }
+                }
+            }, true);
+
+            // Universal Delegated Handler for Private Mini-Window and In-App Preview
+            document.addEventListener('click', function(e) {
+                var privBtn = e.target.closest('[data-ff-open-private], .js-open-private-window');
+                if (privBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var url = privBtn.getAttribute('data-url') || (privBtn.tagName === 'A' ? privBtn.getAttribute('href') : '') || '';
+                    var title = privBtn.getAttribute('data-title') || '';
+                    if (url && url !== '#' && !url.startsWith('javascript:')) {
+                        openPrivateWindow(url, title);
+                    }
+                    return;
+                }
+
+                var prevBtn = e.target.closest('[data-ff-open-preview], .js-open-inapp-preview');
+                if (prevBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var url = prevBtn.getAttribute('data-url') || (prevBtn.tagName === 'A' ? prevBtn.getAttribute('href') : '') || '';
+                    var title = prevBtn.getAttribute('data-title') || '';
+                    if (url && url !== '#' && !url.startsWith('javascript:')) {
+                        openInAppPreview(url, title);
+                    }
+                    return;
+                }
+            }, true);
+
+            // Universal Interceptor: Ensure all external & target="_blank" links open in external browser
+            document.addEventListener('click', function(e) {
+                var link = e.target.closest('a[href]');
+                if (!link) return;
+
+                var href = link.getAttribute('href');
+                if (!href || href === '#' || href.startsWith('javascript:') || href.startsWith('#')) return;
+
+                var isTargetBlank = link.getAttribute('target') === '_blank';
+                var isExternal = false;
+                try {
+                    var parsed = new URL(href, window.location.href);
+                    if (parsed.origin !== window.location.origin) {
+                        isExternal = true;
+                    }
+                } catch(err) {
+                    if (href.startsWith('http://') || href.startsWith('https://')) {
+                        isExternal = true;
+                    }
+                }
+
+                var isNative = !!(window.FileFusionAndroidBrowser || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || window.isNativeApp || (navigator.userAgent && (navigator.userAgent.includes('FileFusion') || navigator.userAgent.includes('Android'))));
+
+                if (isNative && (isTargetBlank || isExternal)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openInBrowser(href);
                 }
             }, true);
 

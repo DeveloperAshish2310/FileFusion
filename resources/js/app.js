@@ -340,6 +340,26 @@ window.FileFusionNative = {
     getDeviceName: detectDeviceName,
     getDeviceUuid: getDeviceUuid,
     templates: NotificationTemplates,
+    openBrowser: function(url) {
+        if (!url) return false;
+        let targetUrl = String(url).trim();
+        if (!targetUrl.match(/^[a-zA-Z]+:\/\//) && !targetUrl.startsWith('mailto:') && !targetUrl.startsWith('tel:')) {
+            targetUrl = 'https://' + targetUrl;
+        }
+        if (typeof window.FileFusionAndroidBrowser !== 'undefined' && typeof window.FileFusionAndroidBrowser.openBrowser === 'function') {
+            try {
+                if (window.FileFusionAndroidBrowser.openBrowser(targetUrl)) return true;
+            } catch (e) {}
+        }
+        if (isNative && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+            try {
+                window.open(targetUrl, '_system');
+                return true;
+            } catch (e) {}
+        }
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        return true;
+    },
     biometrics: {
         isAvailable: async function () {
             // Exclusively active on Native Mobile Application (Android / Capacitor with hardware sensor)

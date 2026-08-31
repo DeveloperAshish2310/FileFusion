@@ -4,8 +4,14 @@
     </button>
     <div class="ff-dropdown" data-ff-menu-panel hidden>
         <a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer" class="ff-dropdown-item">
-            <i data-lucide="external-link" class="w-[15px] h-[15px]"></i> Open link
+            <i data-lucide="external-link" class="w-[15px] h-[15px]"></i> Open in Browser
         </a>
+        <button type="button" class="ff-dropdown-item js-open-private-window" data-url="{{ $link->url }}" data-title="{{ $link->title ?? 'Link' }}">
+            <i data-lucide="shield" class="w-[15px] h-[15px]"></i> Open in Private Window
+        </button>
+        <button type="button" class="ff-dropdown-item js-open-inapp-preview" data-url="{{ $link->url }}" data-title="{{ $link->title ?? 'Link' }}">
+            <i data-lucide="maximize-2" class="w-[15px] h-[15px]"></i> In-App Web Preview
+        </button>
         <button type="button" class="ff-dropdown-item js-copy-url-btn" data-url="{{ $link->url }}">
             <i data-lucide="copy" class="w-[15px] h-[15px]"></i> Copy URL
         </button>

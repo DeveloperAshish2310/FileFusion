@@ -147,12 +147,40 @@ public class MainActivity extends BridgeActivity {
         try {
             if (getBridge() != null && getBridge().getWebView() != null) {
                 final WebView webView = getBridge().getWebView();
+                try {
+                    String customUA = webView.getSettings().getUserAgentString();
+                    if (customUA != null && !customUA.contains("FileFusionApp")) {
+                        webView.getSettings().setUserAgentString(customUA + " FileFusionApp");
+                    }
+                } catch (Exception ignored) {}
+
                 webView.setDownloadListener(new DownloadListener() {
                     @Override
                     public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
                         handleNativeDownload(url, userAgent, contentDisposition, mimeType, null);
                     }
                 });
+
+                webView.addJavascriptInterface(new Object() {
+                    @android.webkit.JavascriptInterface
+                    public boolean openBrowser(final String url) {
+                        try {
+                            if (url != null && !url.trim().isEmpty()) {
+                                String targetUrl = url.trim();
+                                if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://") && !targetUrl.startsWith("mailto:") && !targetUrl.startsWith("tel:")) {
+                                    targetUrl = "https://" + targetUrl;
+                                }
+                                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl));
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                startActivity(intent);
+                                return true;
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        return false;
+                    }
+                }, "FileFusionAndroidBrowser");
 
                 webView.addJavascriptInterface(new Object() {
                     @android.webkit.JavascriptInterface
