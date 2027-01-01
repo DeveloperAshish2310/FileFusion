@@ -127,14 +127,10 @@ class FileController extends Controller
                 $finalPath = $filePath . "/{$fileName}.enc";
                 $finalFullPath = Storage::disk($disk)->path($finalPath);
 
-                // Get file type
-                if ($file) {
-                    $fileType = $file->getMimeType();
-                } else {
-                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                    $fileType = finfo_file($finfo, $tempFileFullPath);
-                    finfo_close($finfo);
-                }
+                // Detect the type from the assembled file: $file only holds the last chunk
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                $fileType = finfo_file($finfo, $tempFileFullPath);
+                finfo_close($finfo);
 
                 // Encrypt file at rest using AES-256-GCM Envelope Encryption
                 try {
@@ -1156,7 +1152,7 @@ class FileController extends Controller
         $filesQuery = FileModal::where('user_id', Auth::id())
             ->where('is_hidden', true) // Only show hidden files
             ->when($q, function ($query) use ($q) {
-                $query->where('name', 'like', "%{$q}%");
+                $query->whereContains($q, ['name']);
             })
             ->when($type, function ($query) use ($type) {
                 switch ($type) {

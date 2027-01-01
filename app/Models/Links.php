@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SearchesEncryptedColumns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Links extends Model
 {
-    use SoftDeletes;
+    use SearchesEncryptedColumns, SoftDeletes;
 
     protected $fillable = [
         'user_id',

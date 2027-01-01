@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SearchesEncryptedColumns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FileModal extends Model
 {
-    use SoftDeletes;
+    use SearchesEncryptedColumns, SoftDeletes;
     public $table = 'files';
     public $fillable = [
         "name",

@@ -298,6 +298,10 @@ class ShareController extends Controller
         $userId = $user->id;
         $searchTerm = $request->get('q');
 
+        // Names and titles are encrypted at rest, so they are matched after loading instead of with SQL LIKE
+        $needle = mb_strtolower(trim((string) $searchTerm));
+        $matches = fn (?string $value) => $needle === '' || str_contains(mb_strtolower((string) $value), $needle);
+
         // Check if vault is actively unlocked
         $sessionTimeout = $user ? $user->getVaultSessionLifetime() : 1800;
         $lastActivity = session('vault_group_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity') ?: session('hidden_passwords_last_activity');
@@ -312,12 +316,7 @@ class ShareController extends Controller
                 $q->where('is_trashed', 0);
             });
 
-        if ($searchTerm) {
-            $queryWithMe->whereHas('file', function ($q) use ($searchTerm) {
-                $q->where('name', 'like', "%{$searchTerm}%");
-            });
-        }
-        $sharesWithMe = $queryWithMe->latest()->get();
+        $sharesWithMe = $queryWithMe->latest()->get()->filter(fn ($share) => $matches($share->file?->name))->values();
 
         // 2. Files shared BY current user (Filter hidden files if vault is locked)
         $queryByMe = FileShare::where('user_id', $userId)
@@ -331,12 +330,7 @@ class ShareController extends Controller
                 }
             });
 
-        if ($searchTerm) {
-            $queryByMe->whereHas('file', function ($q) use ($searchTerm) {
-                $q->where('name', 'like', "%{$searchTerm}%");
-            });
-        }
-        $sharesByMe = $queryByMe->latest()->get();
+        $sharesByMe = $queryByMe->latest()->get()->filter(fn ($share) => $matches($share->file?->name))->values();
 
         // 3. Bookmark links shared BY user (Filter hidden bookmarks if vault is locked)
         $linkQuery = \App\Models\LinkShare::where('user_id', $userId)
@@ -350,12 +344,7 @@ class ShareController extends Controller
                 }
             });
 
-        if ($searchTerm) {
-            $linkQuery->whereHas('link', function ($q) use ($searchTerm) {
-                $q->where('title', 'like', "%{$searchTerm}%");
-            });
-        }
-        $linkSharesByMe = $linkQuery->latest()->get();
+        $linkSharesByMe = $linkQuery->latest()->get()->filter(fn ($share) => $matches($share->link?->title))->values();
 
         // 4. Password vault secrets shared BY user (Filter hidden secrets if vault is locked)
         $pwQuery = \App\Models\PasswordShare::where('user_id', $userId)
@@ -366,12 +355,7 @@ class ShareController extends Controller
                 }
             });
 
-        if ($searchTerm) {
-            $pwQuery->whereHas('credential', function ($q) use ($searchTerm) {
-                $q->where('title', 'like', "%{$searchTerm}%");
-            });
-        }
-        $passwordSharesByMe = $pwQuery->latest()->get();
+        $passwordSharesByMe = $pwQuery->latest()->get()->filter(fn ($share) => $matches($share->credential?->title))->values();
 
         // 5. Category bundles shared BY user (Filter hidden categories if vault is locked)
         $catQuery = \App\Models\CategoryShare::where('user_id', $userId)
@@ -384,12 +368,7 @@ class ShareController extends Controller
                 }
             });
 
-        if ($searchTerm) {
-            $catQuery->whereHas('category', function ($q) use ($searchTerm) {
-                $q->where('title', 'like', "%{$searchTerm}%");
-            });
-        }
-        $categorySharesByMe = $catQuery->latest()->get();
+        $categorySharesByMe = $catQuery->latest()->get()->filter(fn ($share) => $matches($share->category?->title))->values();
 
         return view('panel.shared-with-me', compact(
             'sharesWithMe',

@@ -308,7 +308,7 @@ class WebsiteController extends Controller
         $filesQuery = FileModal::where('user_id', Auth::id())
             ->where('is_hidden', false) // Don't show hidden files by default
             ->when($q, function ($query) use ($q) {
-                $query->where('name', 'like', "%{$q}%");
+                $query->whereContains($q, ['name']);
             })
             ->when($type, function ($query) use ($type) {
                 switch ($type) {
@@ -687,9 +687,9 @@ class WebsiteController extends Controller
 
             // Create the Browsershot directory if it doesn't already exist
             if (!file_exists($directory)) {
-                @mkdir($directory, 0777, true);
+                @mkdir($directory, 0755, true);
             }
-            @chmod($directory, 0777);
+            @chmod($directory, 0755);
 
             // Capture screenshot via fast Cloud APIs (No NPM/Node/Chromium server dependencies)
             $imageBinary = null;
@@ -697,7 +697,7 @@ class WebsiteController extends Controller
             // Strategy 1: Microlink Cloud Screenshot API
             try {
                 $microlinkUrl = "https://api.microlink.io/?url=" . urlencode($website_url) . "&screenshot=true&meta=false&embed=screenshot.url";
-                $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(12)->withHeaders([
+                $apiRes = \Illuminate\Support\Facades\Http::timeout(12)->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                 ])->get($microlinkUrl);
 
@@ -710,7 +710,7 @@ class WebsiteController extends Controller
             if (!$imageBinary) {
                 try {
                     $mshotsUrl = "https://s0.wp.com/mshots/v1/" . urlencode($website_url) . "?w=1280&h=720";
-                    $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(10)->withHeaders([
+                    $apiRes = \Illuminate\Support\Facades\Http::timeout(10)->withHeaders([
                         'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                     ])->get($mshotsUrl);
 
@@ -724,7 +724,7 @@ class WebsiteController extends Controller
             if (!$imageBinary) {
                 try {
                     $thumUrl = "https://image.thum.io/get/width/1200/crop/720/" . $website_url;
-                    $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(10)->get($thumUrl);
+                    $apiRes = \Illuminate\Support\Facades\Http::timeout(10)->get($thumUrl);
                     if ($apiRes->successful() && strlen($apiRes->body()) > 1000) {
                         $imageBinary = $apiRes->body();
                     }
@@ -736,7 +736,7 @@ class WebsiteController extends Controller
                 try {
                     $parsedDomain = parse_url($website_url, PHP_URL_HOST) ?: $website_url;
                     $faviconUrl = "https://www.google.com/s2/favicons?domain=" . urlencode($parsedDomain) . "&sz=128";
-                    $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(6)->get($faviconUrl);
+                    $apiRes = \Illuminate\Support\Facades\Http::timeout(6)->get($faviconUrl);
                     if ($apiRes->successful() && strlen($apiRes->body()) > 200) {
                         $imageBinary = $apiRes->body();
                     }
@@ -747,7 +747,7 @@ class WebsiteController extends Controller
                 $savedName = \App\Helpers\ThumbnailHelper::optimizeAndSaveBinary($imageBinary, $directory, 'jpg', 640, 82);
                 if (!$savedName) {
                     file_put_contents($filePath, $imageBinary);
-                    @chmod($filePath, 0666);
+                    @chmod($filePath, 0644);
                     $savedName = $fileName;
                 }
                 $response['code'] = 200;
@@ -882,12 +882,7 @@ class WebsiteController extends Controller
         if (!empty($query)) {
             // Search Files
             if ($tab === 'all' || $tab === 'files') {
-                $filesQuery = FileModal::where('user_id', Auth::id())
-                    ->where(function ($q) use ($query) {
-                        $q->where('name', 'like', '%' . $query . '%')
-                            ->orWhere('type', 'like', '%' . $query . '%')
-                            ->orWhere('path', 'like', '%' . $query . '%');
-                    });
+                $filesQuery = FileModal::where('user_id', Auth::id());
 
                 if (!$includeHidden) {
                     $filesQuery->where('is_hidden', false);
@@ -899,7 +894,7 @@ class WebsiteController extends Controller
                     $filesQuery->where('is_trashed', false);
                 }
 
-                $files = $filesQuery->orderBy('updated_at', 'desc')->limit(50)->get();
+                $files = $filesQuery->whereContains($query, ['name', 'type', 'path'])->orderBy('updated_at', 'desc')->limit(50)->get();
                 $filesCount = $files->count();
             }
 
@@ -915,15 +910,8 @@ class WebsiteController extends Controller
                     $linksQuery->withTrashed();
                 }
 
-                $rawLinks = $linksQuery->with('category')->orderBy('updated_at', 'desc')->limit(50)->get();
-
-                $searchLower = strtolower($query);
-                $links = $rawLinks->filter(function ($l) use ($searchLower) {
-                    return str_contains(strtolower($l->title ?? ''), $searchLower)
-                        || str_contains(strtolower($l->url ?? ''), $searchLower)
-                        || str_contains(strtolower($l->description ?? ''), $searchLower)
-                        || str_contains(strtolower($l->tags ?? ''), $searchLower);
-                })->values();
+                $links = $linksQuery->whereContains($query, ['title', 'url', 'description', 'tags'])
+                    ->with('category')->orderBy('updated_at', 'desc')->limit(50)->get();
 
                 $linksCount = $links->count();
             }
@@ -941,21 +929,8 @@ class WebsiteController extends Controller
                     $passwordsQuery->withTrashed();
                 }
 
-                $rawPasswords = $passwordsQuery->orderBy('updated_at', 'desc')->limit(50)->get();
-
-                $searchLower = strtolower($query);
-                $passwords = $rawPasswords->map(function ($p) {
-                    $p->title = Encryptor::decrypt($p->title) ?? '';
-                    $p->username = Encryptor::decrypt($p->username) ?? '';
-                    $p->url = Encryptor::decrypt($p->url) ?? '';
-                    $p->notes = Encryptor::decrypt($p->notes) ?? '';
-                    return $p;
-                })->filter(function ($p) use ($searchLower) {
-                    return str_contains(strtolower($p->title), $searchLower)
-                        || str_contains(strtolower($p->username), $searchLower)
-                        || str_contains(strtolower($p->url), $searchLower)
-                        || str_contains(strtolower($p->notes), $searchLower);
-                })->values();
+                $passwords = $passwordsQuery->whereContains($query, ['title', 'username', 'url', 'notes'])
+                    ->orderBy('updated_at', 'desc')->limit(50)->get();
 
                 $passwordsCount = $passwords->count();
             }

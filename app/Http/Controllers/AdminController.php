@@ -696,7 +696,7 @@ class AdminController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
+                $q->whereContains($search, ['name'])
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('email', 'like', "%{$search}%")
                         ->orWhere('name', 'like', "%{$search}%");
@@ -710,13 +710,7 @@ class AdminController extends Controller
             elseif ($type === 'video') $query->where('type', 'like', 'video/%');
             elseif ($type === 'audio') $query->where('type', 'like', 'audio/%');
             elseif ($type === 'pdf') $query->where('type', 'application/pdf');
-            elseif ($type === 'code') $query->where(function ($q) {
-                $q->where('name', 'like', '%.php')
-                  ->orWhere('name', 'like', '%.js')
-                  ->orWhere('name', 'like', '%.css')
-                  ->orWhere('name', 'like', '%.html')
-                  ->orWhere('name', 'like', '%.json');
-            });
+            elseif ($type === 'code') $query->whereEndsWith(['.php', '.js', '.css', '.html', '.json'], ['name']);
         }
 
         $files = $query->latest()->paginate(25)->withQueryString();
