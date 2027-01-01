@@ -10,7 +10,7 @@
 
     <!-- No cloud backup: the database key stays in this phone's keystore, so a restored copy could not be opened -->
     <application
-        android:label="FileFusion"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="false"

@@ -57,7 +57,7 @@ class Session {
     if (!text.contains('://')) text = 'https://$text';
     final uri = Uri.tryParse(text);
     if (uri == null || uri.host.isEmpty) return null;
-    // Plain http would expose passwords, so only test builds allow it
-    return uri.isScheme('https') || (!kReleaseMode && uri.isScheme('http')) ? text : null;
+    // Plain http would expose passwords, so only test builds and the app made for a local server allow it
+    return uri.isScheme('https') || text == defaultServer || (!kReleaseMode && uri.isScheme('http')) ? text : null;
   }
 }

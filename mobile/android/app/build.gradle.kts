@@ -45,6 +45,20 @@ android {
         }
     }
 
+    // Two apps that can be installed side by side
+    flavorDimensions += "server"
+    productFlavors {
+        create("live") {
+            dimension = "server"
+            manifestPlaceholders["appName"] = "FileFusion"
+        }
+        create("local") {
+            dimension = "server"
+            applicationIdSuffix = ".local"
+            manifestPlaceholders["appName"] = "FileFusion Local"
+        }
+    }
+
     buildTypes {
         release {
             // Signed with this PC's debug key. Play Store needs a real key.

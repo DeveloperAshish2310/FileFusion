@@ -3,9 +3,12 @@
 Flutter app for Android. Works offline and syncs with the website. Design: `docs/superpowers/specs/2027-01-01-mobile-app-design.md`.
 
 ## Build
-    flutter build apk --release
+    flutter build apk --release --flavor live
+    flutter build apk --release --flavor local --dart-define=SERVER=http://192.168.1.207:8096
 
-The APK is `build/app/outputs/flutter-apk/app-release.apk`. It uses https://files.ashishkumar.info; for another server add `--dart-define=SERVER=https://...`, or tap the server name on the login screen. Plain `http://` works only in debug and profile builds. Use `--profile` to try the app on a phone with a local server: debug builds are slow.
+Two apps that can be installed together: FileFusion (`io.filefusion.mobile`) and FileFusion Local (`io.filefusion.mobile.local`). If the local server's address changes, also change `android/app/src/local/res/xml/local_server.xml`. The server address has no `/panel` at the end.
+
+The APKs are in `build/app/outputs/flutter-apk/`. The live one uses https://files.ashishkumar.info; for another server add `--dart-define=SERVER=https://...`, or tap the server name on the login screen. Plain `http://` works only in debug and profile builds. Use `--profile` to try the app on a phone with a local server: debug builds are slow.
 
 The server needs the `add_mobile_app_sync_columns` migration.
 
