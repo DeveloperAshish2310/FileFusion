@@ -474,10 +474,10 @@
     "semantic_hash": ""
   },
   "app/Services/RemoteStorageService.php": {
-    "mtime": 1786985492.042832,
-    "seen": 1794331079.5539918,
-    "ast_hash": "46f8456f95df6b34e6fe540d2314a4c9",
-    "semantic_hash": "46f8456f95df6b34e6fe540d2314a4c9"
+    "mtime": 1798814943.3489702,
+    "seen": 1798815143.9408064,
+    "ast_hash": "623a025b0063d75440b37a75d6fd5158",
+    "semantic_hash": ""
   },
   "app/Services/SecurityAlertService.php": {
     "mtime": 1792320917.1152966,
@@ -1038,10 +1038,10 @@
     "semantic_hash": "1b44e249a645283d881665a01edba483"
   },
   "resources/views/panel/admin/backups.blade.php": {
-    "mtime": 1788091558.0089822,
-    "seen": 1794331079.5539918,
-    "ast_hash": "8d462e96f48c17269597942c7bacbd62",
-    "semantic_hash": "8d462e96f48c17269597942c7bacbd62"
+    "mtime": 1798814943.3489702,
+    "seen": 1798815143.9408064,
+    "ast_hash": "5a82ebb0ddee0f9306c5b58c89f3eb45",
+    "semantic_hash": ""
   },
   "resources/views/panel/admin/dashboard.blade.php": {
     "mtime": 1787421058.337735,
@@ -2055,6 +2055,12 @@
     "mtime": 1798814429.928287,
     "seen": 1798814494.3587599,
     "ast_hash": "4185bbb3ebc25cfe0ad06765ac0e2a35",
+    "semantic_hash": ""
+  },
+  "tests/Feature/RemoteBackupSettingsTest.php": {
+    "mtime": 1798814943.3810332,
+    "seen": 1798815143.9408064,
+    "ast_hash": "74581f0c85cf58d107391a65813c5e94",
     "semantic_hash": ""
   },
   "mcp-server/package-lock.json": {
