@@ -19,9 +19,10 @@ class BackupService
     {
         $dir = storage_path('app/' . self::BACKUP_DIR);
         if (!file_exists($dir)) {
-            @mkdir($dir, 0777, true);
+            @mkdir($dir, 0750, true);
         }
-        @chmod($dir, 0777);
+        // Backups contain the whole database: keep other server accounts out
+        @chmod($dir, 0750);
         return $dir;
     }
 
@@ -34,7 +35,7 @@ class BackupService
         if (!is_writable($tempDir)) {
             $tempDir = storage_path('framework/cache');
             if (!file_exists($tempDir)) {
-                @mkdir($tempDir, 0777, true);
+                @mkdir($tempDir, 0750, true);
             }
         }
         $destPath = $destSqlPath ?: ($tempDir . DIRECTORY_SEPARATOR . 'ff_db_dump_' . uniqid() . '.sql');
@@ -42,6 +43,7 @@ class BackupService
         if (!$handle) {
             throw new Exception("Unable to create database dump file at: {$destPath}");
         }
+        @chmod($destPath, 0600);
 
         $dbName = config('database.connections.mysql.database', env('DB_DATABASE', 'filesytem_laravel'));
 
@@ -154,7 +156,7 @@ class BackupService
             }
         }
 
-        @chmod($finalPath, 0666);
+        @chmod($finalPath, 0640);
     }
 
     /**

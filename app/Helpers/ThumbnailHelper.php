@@ -79,9 +79,9 @@ class ThumbnailHelper
             // Ensure destination directory exists
             $targetDir = public_path($subfolder);
             if (!File::exists($targetDir)) {
-                File::makeDirectory($targetDir, 0777, true);
+                File::makeDirectory($targetDir, 0755, true);
             }
-            @chmod($targetDir, 0777);
+            @chmod($targetDir, 0755);
 
             // Compress and convert to high-efficiency WebP/JPEG
             $savedFilename = self::optimizeAndSaveBinary($body, $targetDir, $extension);
@@ -115,7 +115,7 @@ class ThumbnailHelper
         if (strtolower($originalExt) === 'svg' || str_contains(substr($imageBinary, 0, 100), '<svg')) {
             $filename = time() . '-' . Str::random(12) . '.svg';
             file_put_contents($targetDir . DIRECTORY_SEPARATOR . $filename, $imageBinary);
-            @chmod($targetDir . DIRECTORY_SEPARATOR . $filename, 0666);
+            @chmod($targetDir . DIRECTORY_SEPARATOR . $filename, 0644);
             return $filename;
         }
 
@@ -146,7 +146,7 @@ class ThumbnailHelper
                         imagewebp($srcImg, $fullPath, $quality);
                         imagedestroy($srcImg);
                         if (file_exists($fullPath) && filesize($fullPath) > 0) {
-                            @chmod($fullPath, 0666);
+                            @chmod($fullPath, 0644);
                             return $filename;
                         }
                     } elseif (function_exists('imagejpeg')) {
@@ -155,7 +155,7 @@ class ThumbnailHelper
                         imagejpeg($srcImg, $fullPath, $quality);
                         imagedestroy($srcImg);
                         if (file_exists($fullPath) && filesize($fullPath) > 0) {
-                            @chmod($fullPath, 0666);
+                            @chmod($fullPath, 0644);
                             return $filename;
                         }
                     }
