@@ -73,8 +73,8 @@ class AuthenticateApiToken
             ], 403);
         }
 
-        // Check if user is approved to use API
-        if (!$user->canUseApi()) {
+        // Developer tokens need approval. Signing in through our own app does not.
+        if (!$token->is_app && !$user->canUseApi()) {
             return response()->json([
                 'success' => false,
                 'message' => 'API access is disabled for your account. Please contact an administrator.',

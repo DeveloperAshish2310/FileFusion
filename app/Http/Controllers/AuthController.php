@@ -6,10 +6,8 @@ use App\Mail\WelcomeMail;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -20,48 +18,9 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'username' => 'required|string|max:255|unique:users,username',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:6|confirmed',
-        ]);
-
-        $defaultQuotaGb = (float) \App\Models\LandingPageSetting::get('sys_default_quota_gb', '25');
-        $defaultQuotaBytes = (int) ($defaultQuotaGb * 1024 * 1024 * 1024);
-        $userDirectory = $request->get('username') . '-' . Str::uuid()->toString();
-
-        $user = User::create([
-            'name' => $request->get('name'),
-            'email' => $request->get('email'),
-            'password' => Hash::make($request->get('password')),
-            'username' => $request->get('username'),
-            'role' => 'user',
-            'account_type' => '2', // Standard User
-            'status' => 1,
-            'storage_quota' => $defaultQuotaBytes,
-            'storage_used' => 0,
-            'directory' => $userDirectory,
-        ]);
+        $user = \App\Services\RegistrationService::register($request->validate(\App\Services\RegistrationService::RULES));
 
         Auth::login($user, true); // login the user
-
-        \App\Services\AuditLogger::auth('register', "New user registered: {$user->email} ({$user->name})", 'success', [
-            'username' => $user->username,
-            'role' => $user->role,
-        ], $user);
-
-        try {
-            // Dispatch Welcome / Account Created Email Notification
-            \App\Helpers\MailHelper::sendNotification($user->email, 'account_created', [
-                'user_name' => $user->name,
-                'user_email' => $user->email,
-                'login_link' => route('login'),
-            ]);
-        } catch (\Exception $e) {
-            // Log the error but don't stop the registration process
-            Log::error('Failed to send welcome email: ' . $e->getMessage());
-        }
 
         return redirect(route("verification.notice"))->with('success', 'Registration successful! Please check your email to verify your account.');
     }

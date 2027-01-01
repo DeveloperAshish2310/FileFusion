@@ -27,6 +27,7 @@ class ApiToken extends Model
         'abilities' => 'array',
         'last_used_at' => 'datetime',
         'expires_at' => 'datetime',
+        'is_app' => 'boolean',
     ];
 
     /**
@@ -75,6 +76,11 @@ class ApiToken extends Model
     public function can(string $ability): bool
     {
         $abilities = $this->abilities ?? [];
+
+        // Endpoints only our own app may use, whatever scopes a developer token has
+        if ($ability === 'app') {
+            return (bool) $this->is_app;
+        }
 
         // Wildcard super-scope
         if (in_array('*', $abilities, true)) {

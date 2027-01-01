@@ -51,6 +51,20 @@ class FileController extends Controller
                 'content_type' => $request->header('Content-Type'),
             ]);
 
+            // Sent by the mobile app: a repeated upload of a finished file is not stored twice
+            $uuid = $request->input('uuid');
+            if ($uuid !== null) {
+                if (!Str::isUuid($uuid)) {
+                    return response()->json(['ok' => 0, 'info' => 'Invalid file identifier.', 'code' => 400]);
+                }
+                $existing = FileModal::withTrashed()->where('uuid', $uuid)->first();
+                if ($existing) {
+                    return $existing->user_id === Auth::id()
+                        ? response()->json(['ok' => 1, 'info' => 'Already uploaded', 'code' => 200])
+                        : response()->json(['ok' => 0, 'info' => 'Invalid file identifier.', 'code' => 400]);
+                }
+            }
+
             if (!$request->hasFile('file')) {
                 $chunkData = $request->getContent();
 
@@ -114,7 +128,21 @@ class FileController extends Controller
             $tempFileFullPath = Storage::disk($disk)->path($tempFilePath);
             $mode = ($chunk == 0) ? 'wb' : 'ab';
 
+            // With an offset, a chunk that arrives twice replaces itself instead of being added again
+            $offset = $request->input('offset');
+            if ($offset !== null && $chunk != 0) {
+                clearstatcache(true, $tempFileFullPath);
+                if (!is_file($tempFileFullPath) || filesize($tempFileFullPath) < (int) $offset) {
+                    return response()->json(['ok' => 0, 'info' => 'Upload must restart.', 'code' => 409]);
+                }
+                $mode = 'r+b';
+            }
+
             if ($handle = fopen($tempFileFullPath, $mode)) {
+                if ($mode === 'r+b') {
+                    ftruncate($handle, (int) $offset);
+                    fseek($handle, (int) $offset);
+                }
                 fwrite($handle, $chunkData);
                 fclose($handle);
             } else {
@@ -167,7 +195,7 @@ class FileController extends Controller
                     'is_hidden' => $request->boolean('is_hidden', false) ? 1 : 0,
                 ];
 
-                $savedFile = FileModal::create($fileData);
+                $savedFile = FileModal::create($fileData + ($uuid ? ['uuid' => $uuid] : []));
                 if (!$savedFile) {
                     FileEncryptor::cryptoShred($finalFullPath);
                     return response()->json(['ok' => 0, 'info' => 'Failed to save file info in the database', 'code' => 400]);

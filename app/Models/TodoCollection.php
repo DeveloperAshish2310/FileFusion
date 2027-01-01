@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TodoCollection extends Model
 {
-    use HasFactory;
+    use \App\Models\Concerns\HasSyncUuid, HasFactory;
 
     protected $table = 'todo_collections';
 

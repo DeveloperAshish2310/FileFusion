@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSyncUuid;
 use App\Models\Concerns\SearchesEncryptedColumns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FileModal extends Model
 {
-    use SearchesEncryptedColumns, SoftDeletes;
+    use HasSyncUuid, SearchesEncryptedColumns, SoftDeletes;
     public $table = 'files';
     public $fillable = [
+        "uuid",
         "name",
         "path",
         "size",

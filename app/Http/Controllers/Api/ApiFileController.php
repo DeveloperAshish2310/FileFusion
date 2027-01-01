@@ -297,6 +297,9 @@ class ApiFileController extends Controller
         if (is_numeric($id)) {
             return (int) $id;
         }
+        if (Str::isUuid($id)) {
+            return (int) FileModal::where('user_id', Auth::id())->where('uuid', $id)->value('id');
+        }
 
         try {
             return (int) decrypt($id);
