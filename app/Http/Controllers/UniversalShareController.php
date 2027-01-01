@@ -144,7 +144,7 @@ class UniversalShareController extends Controller
     }
 
     // =========================================================================
-    // 2. PASSWORD VAULT SHARING (ZERO-KNOWLEDGE / BURN-AFTER-READING)
+    // 2. PASSWORD VAULT SHARING (BURN-AFTER-READING)
     // =========================================================================
 
     public function createPasswordShare(Request $request): JsonResponse
@@ -204,7 +204,7 @@ class UniversalShareController extends Controller
 
         return response()->json([
             'ok' => 1,
-            'message' => 'Zero-knowledge secret share generated.',
+            'message' => 'Secret share generated.',
             'share' => [
                 'id' => encrypt($share->id),
                 'share_token' => $shareToken,

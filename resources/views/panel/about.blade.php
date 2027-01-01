@@ -35,7 +35,7 @@
                         </span>
                     </div>
                     <p style="margin: 0; color: #94a3b8; font-size: 14.5px; max-width: 580px; line-height: 1.5;">
-                        Next-generation zero-knowledge cloud filesystem, encrypted credential vault, real-time multi-device push synchronization, and unified productivity suite.
+                        Next-generation encrypted cloud filesystem, encrypted credential vault, real-time multi-device push synchronization, and unified productivity suite.
                     </p>
                 </div>
             </div>
@@ -181,7 +181,7 @@
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 28px;">
         
-        <!-- Card 1: Zero-Knowledge Vault -->
+        <!-- Card 1: Encrypted Vault -->
         <div style="background: var(--ff-card, #1e293b); border: 1px solid var(--ff-border, rgba(255,255,255,0.08)); border-radius: 14px; padding: 18px 20px;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
                 <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(99, 102, 241, 0.15); color: #818cf8; display: flex; align-items: center; justify-content: center;">
@@ -193,7 +193,7 @@
                 <h4 style="margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ff-text, #fff);">AES-256-GCM Vault</h4>
             </div>
             <p style="margin: 0; font-size: 13px; color: var(--ff-muted, #94a3b8); line-height: 1.5;">
-                Client and server-side zero-knowledge encrypted vault with automatic session inactivity lockdown and PBKDF2 key derivation.
+                Server-side AES-256 encrypted vault that locks automatically when your session is inactive.
             </p>
         </div>
 

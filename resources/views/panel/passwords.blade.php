@@ -484,7 +484,7 @@
         </div>
     </div>
 
-    {{-- ==================== PASSWORD SHARE MODAL (ZERO-KNOWLEDGE) ==================== --}}
+    {{-- ==================== PASSWORD SHARE MODAL ==================== --}}
     <div id="sharePasswordModal" class="ff-modal-overlay" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:16px;">
         <div class="ff-modal-card" style="background:var(--ff-card, #ffffff) !important; color:var(--ff-text, #0f172a) !important; border:1px solid var(--ff-border, #e2e8f0); border-radius:16px; width:100%; max-width:500px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
             <div style="padding:18px 24px; border-bottom:1px solid var(--ff-border, #e2e8f0); display:flex; align-items:center; justify-content:space-between;">
@@ -494,7 +494,7 @@
                     </span>
                     <div>
                         <div style="font-weight:700; font-size:16px; color:var(--ff-text, #0f172a);">Share Confidential Secret</div>
-                        <div id="sharePasswordModalSubtitle" style="font-size:12px; color:var(--ff-text-2, var(--ff-muted, #64748b));">Zero-knowledge 1-time encrypted link</div>
+                        <div id="sharePasswordModalSubtitle" style="font-size:12px; color:var(--ff-text-2, var(--ff-muted, #64748b));">1-time encrypted link</div>
                     </div>
                 </div>
                 <button type="button" class="ff-menu-btn closeSharePasswordModalBtn" style="border:none; background:transparent; cursor:pointer; color:var(--ff-muted, #64748b);">
@@ -509,7 +509,7 @@
                     <i data-lucide="alert-triangle" style="width:18px; height:18px; color:#ef4444; flex-shrink:0; margin-top:2px;"></i>
                     <div>
                         <strong style="color:#ef4444; display:block; margin-bottom:2px;">⚠️ High-Security Action</strong>
-                        You are about to export an external encrypted zero-knowledge secret link. Only share this link with trusted recipients. It will self-destruct immediately after decryption.
+                        You are about to export an external encrypted secret link. Only share this link with trusted recipients. It will self-destruct immediately after decryption.
                     </div>
                 </div>
 
@@ -1476,7 +1476,7 @@
         });
 
         // =========================================================================
-        // PASSWORD SHARE MODAL HANDLERS (ZERO-KNOWLEDGE WITH AUTH & WARNING)
+        // PASSWORD SHARE MODAL HANDLERS (WITH AUTH & WARNING)
         // =========================================================================
         $(document).on('click', '.open-password-share-modal', function(e) {
             e.preventDefault();
@@ -1495,7 +1495,7 @@
             const title = $(this).data('title') || $(this).attr('data-title') || 'Credential';
 
             $('#sharePasswordIdInput').val(pwId);
-            $('#sharePasswordModalSubtitle').text('Zero-knowledge encrypted share for "' + title + '"');
+            $('#sharePasswordModalSubtitle').text('Encrypted share for "' + title + '"');
             $('#sharePasswordAccountPassInput').val('');
             $('#sharePasswordPasscodeInput').val('');
             $('#sharePasswordResultBox').hide();
@@ -1547,7 +1547,7 @@
                         $('#sharePasswordResultBox').slideDown();
                         $('#sharePasswordAccountPassInput').val('');
                         if (window.ff && window.ff.toast) {
-                            window.ff.toast('Zero-knowledge secret share link generated!', 'success');
+                            window.ff.toast('Secret share link generated!', 'success');
                         }
                         if (window.lucide) window.lucide.createIcons();
                     } else {

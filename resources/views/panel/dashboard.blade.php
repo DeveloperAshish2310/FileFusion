@@ -72,7 +72,7 @@
             <div style="flex:1; min-width:0;">
                 <div style="font-size:12px; font-weight:600; color:var(--ff-muted); text-transform:uppercase; letter-spacing:0.5px;">Credentials</div>
                 <div style="font-size:22px; font-weight:700; color:var(--ff-text); margin-top:2px;">{{ $totalPasswords }}</div>
-                <div style="font-size:12px; color:var(--ff-text-soft); margin-top:2px;">Zero-knowledge AES</div>
+                <div style="font-size:12px; color:var(--ff-text-soft); margin-top:2px;">AES-256 encrypted</div>
             </div>
         </a>
 
