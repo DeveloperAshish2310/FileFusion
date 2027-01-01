@@ -272,6 +272,72 @@ class FileEncryptor
             throw new Exception("Source file not found: {$sourceFullPath}");
         }
 
+        $source = fopen($sourceFullPath, 'rb');
+        if (!$source) {
+            throw new Exception("Unable to open source file for reading: {$sourceFullPath}");
+        }
+
+        return self::encryptStream($source, $destFullPath, $keyVersion);
+    }
+
+    /**
+     * Rewrite a V2 file as V3. The original is only replaced once the new copy has been
+     * decrypted again and matches. The plaintext stays in memory and never touches the disk.
+     *
+     * @return bool False if the file is not V2 and was left alone
+     */
+    public static function upgradeFile(string $fullPath): bool
+    {
+        if ((self::getHeaderInfo($fullPath)['version'] ?? null) !== self::VERSION_V2) {
+            return false;
+        }
+
+        clearstatcache(true, $fullPath);
+        $before = [filemtime($fullPath), filesize($fullPath)];
+        $mode = fileperms($fullPath) & 0777;
+        $tempPath = $fullPath . '.upgrading';
+
+        try {
+            $plaintext = self::decryptFileToString($fullPath);
+            $expected = hash('sha256', $plaintext);
+            $source = fopen('php://memory', 'w+b');
+            self::writeAll($source, $plaintext);
+            unset($plaintext);
+            rewind($source);
+            self::encryptStream($source, $tempPath);
+
+            $hash = hash_init('sha256');
+            foreach (self::decryptChunks($tempPath) as $chunk) {
+                hash_update($hash, $chunk);
+            }
+            if (!hash_equals($expected, hash_final($hash))) {
+                throw new Exception('The upgraded copy does not match the original.');
+            }
+
+            clearstatcache(true, $fullPath);
+            if ([filemtime($fullPath), filesize($fullPath)] !== $before) {
+                throw new Exception('The file changed during the upgrade.');
+            }
+
+            @chmod($tempPath, $mode);
+            @touch($tempPath, $before[0]);
+            if (!rename($tempPath, $fullPath)) {
+                throw new Exception('Could not replace the original file.');
+            }
+        } finally {
+            if (file_exists($tempPath)) {
+                @unlink($tempPath);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Encrypt an open stream to a file, and close the stream.
+     */
+    private static function encryptStream($source, string $destFullPath, ?string $keyVersion = null): array
+    {
         $dek = random_bytes(32); // 256-bit unique per-file key
         $fileNonce = random_bytes(12);
         $keyVerStr = $keyVersion ? str_pad(substr($keyVersion, 0, 4), 4, '0', STR_PAD_LEFT) : self::getKeyVersion();
@@ -286,10 +352,6 @@ class FileEncryptor
             mkdir($destDir, 0700, true);
         }
 
-        $source = fopen($sourceFullPath, 'rb');
-        if (!$source) {
-            throw new Exception("Unable to open source file for reading: {$sourceFullPath}");
-        }
         $dest = fopen($destFullPath, 'wb');
         if (!$dest) {
             fclose($source);
@@ -515,18 +577,18 @@ class FileEncryptor
             throw new Exception("Unable to open encrypted file: {$encryptedFullPath}");
         }
 
-        $fileSize = filesize($encryptedFullPath);
-        if ($fileSize < 102) { // 6 + 1 + 1 + 4 + 12 + 2 + 60 + 16 = 102 bytes minimum header
-            fclose($handle);
-            throw new Exception('Invalid encrypted file: Header truncated.');
-        }
-
         // Read and parse fixed header parts
         $magic = fread($handle, 6);
         if ($magic !== self::MAGIC) {
             fclose($handle);
             // Fallback: If not encrypted, return raw bytes (backward-compat)
             return file_get_contents($encryptedFullPath);
+        }
+
+        $fileSize = filesize($encryptedFullPath);
+        if ($fileSize < 102) { // 6 + 1 + 1 + 4 + 12 + 2 + 60 + 16 = 102 bytes minimum header
+            fclose($handle);
+            throw new Exception('Invalid encrypted file: Header truncated.');
         }
 
         $version = ord(fread($handle, 1));

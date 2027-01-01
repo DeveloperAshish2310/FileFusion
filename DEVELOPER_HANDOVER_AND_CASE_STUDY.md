@@ -102,7 +102,7 @@ Each file is encrypted with its own random key (DEK). The DEK is stored in the f
 
 - **Helper Class**: `App\Helpers\FileEncryptor.php`. Database fields use `App\Helpers\Encryptor.php` (Laravel Crypt, AES-256-CBC with HMAC).
 - **Chunks**: Version 3 files are split into 1 MB chunks, so memory use does not grow with file size. Chunk position and a "last chunk" flag are part of each nonce, so changed, reordered or missing chunks are rejected.
-- **Older files**: Version 2 files (one GCM message per file) are still readable, but are decrypted in memory. New files are always version 3, which older releases of the app cannot read.
+- **Older files**: Version 2 files (one GCM message per file) are still readable, but are decrypted in memory. Run `php artisan files:upgrade-encryption` to convert them. New files are always version 3, which older releases of the app cannot read.
 - **Master key**: `FILE_ENCRYPTION_KEY`, or derived from `APP_KEY` if that is not set.
 - **Rotation**: Only the encrypted DEK is rewritten, never the file content.
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Helpers\FileEncryptor;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -35,6 +36,16 @@ class FileEncryptorTest extends TestCase
         $this->assertSame(filesize($this->dir . '/enc'), $meta['encrypted_size']);
 
         return $this->dir . '/enc';
+    }
+
+    private function writeOldFormat(string $path, string $plaintext): void
+    {
+        $dek = random_bytes(32);
+        $nonce = random_bytes(12);
+        $prefix = 'FF_ENC' . chr(2) . chr(1) . '00v1' . $nonce;
+        $ciphertext = openssl_encrypt($plaintext, 'aes-256-gcm', $dek, OPENSSL_RAW_DATA, $nonce, $tag, $prefix, 16);
+        $encryptedDek = FileEncryptor::encryptDek($dek, FileEncryptor::getMasterKek());
+        file_put_contents($path, $prefix . pack('n', 60) . $encryptedDek . $tag . $ciphertext);
     }
 
     private function download(string $path)
@@ -103,15 +114,22 @@ class FileEncryptorTest extends TestCase
 
     public function test_files_written_in_the_old_format_still_open(): void
     {
-        $dek = random_bytes(32);
-        $nonce = random_bytes(12);
-        $prefix = 'FF_ENC' . chr(2) . chr(1) . '00v1' . $nonce;
-        $ciphertext = openssl_encrypt('old file', 'aes-256-gcm', $dek, OPENSSL_RAW_DATA, $nonce, $tag, $prefix, 16);
-        $encryptedDek = FileEncryptor::encryptDek($dek, FileEncryptor::getMasterKek());
-        file_put_contents($this->dir . '/v2', $prefix . pack('n', 60) . $encryptedDek . $tag . $ciphertext);
+        $this->writeOldFormat($this->dir . '/v2', 'old file');
 
         $this->assertSame('old file', FileEncryptor::decryptFileToString($this->dir . '/v2'));
         $this->assertSame('old file', $this->body($this->download($this->dir . '/v2')));
+    }
+
+    public function test_tiny_unencrypted_files_open_but_truncated_encrypted_ones_do_not(): void
+    {
+        foreach (['', 'short note'] as $content) {
+            file_put_contents($this->dir . '/tiny', $content);
+            $this->assertSame($content, FileEncryptor::decryptFileToString($this->dir . '/tiny'));
+        }
+
+        file_put_contents($this->dir . '/tiny', 'FF_ENC' . chr(3));
+        $this->expectExceptionMessage('Header truncated');
+        FileEncryptor::decryptFileToString($this->dir . '/tiny');
     }
 
     public function test_key_rotation_works_on_new_files(): void
@@ -144,5 +162,29 @@ class FileEncryptorTest extends TestCase
 
         $this->assertSame(64 * self::MB, $length);
         $this->assertLessThan(16 * self::MB, memory_get_peak_usage() - $before);
+    }
+
+    public function test_upgrade_command_converts_old_files_and_leaves_damaged_ones_alone(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->makeDirectory('files');
+        $disk->put('files/plain.txt', str_repeat('not encrypted ', 20));
+        $plaintext = random_bytes(2 * self::MB + 9);
+        $this->writeOldFormat($disk->path('files/good'), $plaintext);
+        $this->writeOldFormat($disk->path('files/damaged'), 'damaged');
+        file_put_contents($disk->path('files/damaged'), 'X', FILE_APPEND);
+        $original = $disk->get('files/good');
+        $damaged = $disk->get('files/damaged');
+
+        $this->artisan('files:upgrade-encryption --dry-run')->assertSuccessful();
+        $this->assertTrue($disk->get('files/good') === $original);
+
+        $this->artisan('files:upgrade-encryption')->assertFailed();
+
+        $this->assertSame(3, FileEncryptor::getHeaderInfo($disk->path('files/good'))['version']);
+        $this->assertTrue(FileEncryptor::decryptFileToString($disk->path('files/good')) === $plaintext);
+        $this->assertSame($damaged, $disk->get('files/damaged'));
+        $this->assertSame(str_repeat('not encrypted ', 20), $disk->get('files/plain.txt'));
+        $this->assertCount(3, $disk->allFiles());
     }
 }
