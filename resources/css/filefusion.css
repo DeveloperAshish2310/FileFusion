@@ -1313,7 +1313,8 @@ input.ff-switch-input:checked + .ff-switch-slider::before {
     gap: 6px;
     opacity: 0;
     transition: opacity 0.15s ease;
-    z-index: 2;
+    z-index: 10;
+    pointer-events: auto;
 }
 
 .ff-tile:hover .ff-quick-row,
@@ -1398,6 +1399,16 @@ input.ff-switch-input:checked + .ff-switch-slider::before {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    content-visibility: auto;
+    contain: paint;
+    will-change: opacity;
+}
+
+.ff-thumb img.is-loaded,
+.ff-thumb img[complete] {
+    opacity: 1;
 }
 
 .ff-thumb-label {
@@ -1428,6 +1439,14 @@ input.ff-switch-input:checked + .ff-switch-slider::before {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    content-visibility: auto;
+}
+
+.ff-thumb-sm img.is-loaded,
+.ff-thumb-sm img[complete] {
+    opacity: 1;
 }
 
 .ff-thumb-sm-label {

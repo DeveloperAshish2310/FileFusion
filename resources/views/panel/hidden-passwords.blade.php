@@ -143,12 +143,6 @@
 
                 <div class="ff-row" style="gap:4px; align-items:center;">
                     @if ($pw->url)
-                        <button type="button" class="ff-menu-btn js-open-private-window ff-hide-mobile" data-url="{{ $pw->url }}" data-title="{{ $pw->title }}" title="Open in Private Mini-Window 🕶️" aria-label="Open private window">
-                            <i data-lucide="shield" class="w-[15px] h-[15px]"></i>
-                        </button>
-                        <button type="button" class="ff-menu-btn js-open-inapp-preview ff-hide-mobile" data-url="{{ $pw->url }}" data-title="{{ $pw->title }}" title="In-App Web Preview" aria-label="In-App Preview">
-                            <i data-lucide="maximize-2" class="w-[15px] h-[15px]"></i>
-                        </button>
                         <button type="button" class="ff-menu-btn js-copy-url-btn ff-hide-mobile" data-url="{{ $pw->url }}" title="Copy Website Link" aria-label="Copy website link">
                             <i data-lucide="link" class="w-[15px] h-[15px]"></i>
                         </button>
@@ -697,12 +691,6 @@
                             <a href="${ffEscape(pw.url)}" target="_blank" rel="noopener noreferrer" class="ff-accent-text ff-truncate ff-grow" style="font-size:13.5px; text-decoration:none;">${ffEscape(pw.url)}</a>
                             <button type="button" class="ff-menu-btn ff-copy-text-btn" data-copy="${ffEscape(pw.url)}" title="Copy website link" aria-label="Copy website link" style="width:28px; height:28px; flex-shrink:0;">
                                 <i data-lucide="copy" class="w-[15px] h-[15px]"></i>
-                            </button>
-                            <button type="button" class="ff-menu-btn js-open-private-window" data-url="${ffEscape(pw.url)}" data-title="${ffEscape(pw.title)}" title="Open website in Private Mini-Window 🕶️" aria-label="Open private window" style="width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
-                                <i data-lucide="shield" class="w-[15px] h-[15px]"></i>
-                            </button>
-                            <button type="button" class="ff-menu-btn js-open-inapp-preview" data-url="${ffEscape(pw.url)}" data-title="${ffEscape(pw.title)}" title="In-App Web Preview" aria-label="In-App Preview" style="width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
-                                <i data-lucide="maximize-2" class="w-[15px] h-[15px]"></i>
                             </button>
                             <a href="${ffEscape(pw.url)}" target="_blank" rel="noopener noreferrer" class="ff-menu-btn" title="Open website in new tab" aria-label="Open website" style="width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit; flex-shrink:0;">
                                 <i data-lucide="external-link" class="w-[15px] h-[15px]"></i>

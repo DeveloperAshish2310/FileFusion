@@ -60,57 +60,57 @@ class AuditLogger
     /**
      * Log authentication events.
      */
-    public static function auth(string $action, string $description, string $status = 'info', array $context = []): ?ActivityLog
+    public static function auth(string $action, string $description, string $status = 'info', array $context = [], ?User $user = null): ?ActivityLog
     {
-        return self::log("auth.{$action}", $description, $status, $context);
+        return self::log("auth.{$action}", $description, $status, $context, $user);
     }
 
     /**
      * Log 2FA security events.
      */
-    public static function twoFactor(string $action, string $description, string $status = 'info', array $context = []): ?ActivityLog
+    public static function twoFactor(string $action, string $description, string $status = 'info', array $context = [], ?User $user = null): ?ActivityLog
     {
-        return self::log("2fa.{$action}", $description, $status, $context);
+        return self::log("2fa.{$action}", $description, $status, $context, $user);
     }
 
     /**
      * Log vault unlock and access events.
      */
-    public static function vault(string $vaultType, string $description, string $status = 'info', array $context = []): ?ActivityLog
+    public static function vault(string $vaultType, string $description, string $status = 'info', array $context = [], ?User $user = null): ?ActivityLog
     {
-        return self::log("vault.{$vaultType}", $description, $status, $context);
+        return self::log("vault.{$vaultType}", $description, $status, $context, $user);
     }
 
     /**
      * Log file lifecycle events.
      */
-    public static function file(string $action, string $description, string $status = 'info', array $context = []): ?ActivityLog
+    public static function file(string $action, string $description, string $status = 'info', array $context = [], ?User $user = null): ?ActivityLog
     {
-        return self::log("file.{$action}", $description, $status, $context);
+        return self::log("file.{$action}", $description, $status, $context, $user);
     }
 
     /**
      * Log link operations.
      */
-    public static function link(string $action, string $description, string $status = 'info', array $context = []): ?ActivityLog
+    public static function link(string $action, string $description, string $status = 'info', array $context = [], ?User $user = null): ?ActivityLog
     {
-        return self::log("link.{$action}", $description, $status, $context);
+        return self::log("link.{$action}", $description, $status, $context, $user);
     }
 
     /**
      * Log credential vault & JIT reveal events.
      */
-    public static function password(string $action, string $description, string $status = 'info', array $context = []): ?ActivityLog
+    public static function password(string $action, string $description, string $status = 'info', array $context = [], ?User $user = null): ?ActivityLog
     {
-        return self::log("password.{$action}", $description, $status, $context);
+        return self::log("password.{$action}", $description, $status, $context, $user);
     }
 
     /**
      * Log Super Admin operations.
      */
-    public static function admin(string $action, string $description, string $status = 'info', array $context = []): ?ActivityLog
+    public static function admin(string $action, string $description, string $status = 'info', array $context = [], ?User $user = null): ?ActivityLog
     {
-        return self::log("admin.{$action}", $description, $status, $context);
+        return self::log("admin.{$action}", $description, $status, $context, $user);
     }
 
     /**

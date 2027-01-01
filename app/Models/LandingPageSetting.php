@@ -189,6 +189,10 @@ class LandingPageSetting extends Model
             'email_tpl_trash_expiring_subject' => 'Warning: Trashed Files Deleting Soon ({file_count} Files)',
             'email_tpl_trash_expiring_body' => '<p>Hello <strong>{user_name}</strong>,</p><p>You have <strong>{file_count} file(s)</strong> in your Trash Can that are scheduled for permanent deletion on <strong>{deletion_date}</strong>.</p><p>If you wish to keep these files, please log in and restore them from your Trash Can prior to the expiration date.</p>',
 
+            // EMAIL TEMPLATE 7: LOGIN SECURITY ALERT
+            'email_tpl_security_login_subject' => 'Security Alert: New Sign-in from {browser} on {os}',
+            'email_tpl_security_login_body' => '<p>Hello <strong>{user_name}</strong>,</p><p>We detected a new sign-in to your FileFusion account.</p><table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;"><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0; color:#666;"><strong>Device / Browser:</strong></td><td style="padding:8px 0;">{browser} ({os} · {device})</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0; color:#666;"><strong>Location:</strong></td><td style="padding:8px 0;">{location}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0; color:#666;"><strong>IP Address:</strong></td><td style="padding:8px 0;">{ip_address}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0; color:#666;"><strong>Time:</strong></td><td style="padding:8px 0;">{login_time}</td></tr></table><div style="margin:24px 0;"><a href="{security_link}" style="background:#4f46e5; color:#ffffff; padding:12px 24px; font-weight:bold; text-decoration:none; border-radius:8px; display:inline-block;">Review Account Security</a></div><p style="color:#666; font-size:12px;">If this was you, you can safely ignore this email. If you did not sign in recently, please change your password and lock your vaults immediately.</p>',
+
         ];
     }
 

@@ -66,48 +66,5 @@
     </div>
 </div>
 
-{{-- =========================================================================
-     IN-APP BROWSER / SANDBOXED PREVIEW MODAL
-     Sleek Glassmorphic Companion In-App Browser for Bookmarks, Links & Credentials
-     ========================================================================= --}}
-<div id="ffInAppBrowserModal" class="ff-inapp-browser-backdrop" style="display:none;" onclick="if(event.target===this) window.ff && window.ff.closeInAppPreview && window.ff.closeInAppPreview()">
-    <div class="ff-inapp-browser-window" id="ffInAppBrowserWindow">
-        <div class="ff-inapp-browser-header">
-            <div class="ff-inapp-browser-controls">
-                <button type="button" class="ff-browser-dot is-close" onclick="window.ff.closeInAppPreview()" title="Close"></button>
-                <button type="button" class="ff-browser-dot is-min" onclick="window.ff.closeInAppPreview()" title="Minimize"></button>
-                <button type="button" class="ff-browser-dot is-max" onclick="window.ff.toggleInAppMaximize()" title="Toggle Fullscreen"></button>
-            </div>
-            <div class="ff-inapp-browser-addressbar">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 ff-browser-lock"></i>
-                <span id="ffInAppBrowserTitle" class="ff-browser-host-title">Web Preview</span>
-                <span class="ff-browser-address-divider">|</span>
-                <span id="ffInAppBrowserUrlText" class="ff-browser-url-text">https://...</span>
-            </div>
-            <div class="ff-inapp-browser-actions">
-                <button type="button" class="ff-inapp-act-btn" onclick="window.ff.reloadInAppPreview()" title="Reload Frame">
-                    <i data-lucide="rotate-cw" class="w-4 h-4"></i>
-                </button>
-                <button type="button" id="ffInAppBrowserCopyBtn" class="ff-inapp-act-btn js-copy-url-btn" title="Copy URL">
-                    <i data-lucide="copy" class="w-4 h-4"></i>
-                </button>
-                <button type="button" id="ffInAppBrowserPrivateBtn" class="ff-inapp-act-btn js-open-private-window" title="Open in Private Mini-Window 🕶️">
-                    <i data-lucide="shield" class="w-4 h-4"></i>
-                </button>
-                <a id="ffInAppBrowserExtBtn" href="#" target="_blank" rel="noopener noreferrer" class="ff-inapp-act-btn" title="Open in New Tab">
-                    <i data-lucide="external-link" class="w-4 h-4"></i>
-                </a>
-                <button type="button" class="ff-inapp-act-btn is-close-btn" onclick="window.ff.closeInAppPreview()" title="Close">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </div>
-        <div class="ff-inapp-browser-body">
-            <iframe id="ffInAppBrowserIframe" src="about:blank" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads" class="ff-inapp-browser-iframe" allowfullscreen loading="lazy"></iframe>
-            <div class="ff-inapp-browser-notice">
-                <span>🛡️ Sandboxed preview. If the external website restricts embedded display, open with <a href="javascript:void(0)" onclick="var b=document.getElementById('ffInAppBrowserPrivateBtn'); if(b) b.click();">Private Mini-Window 🕶️</a> or <a id="ffInAppNoticeExtLink" href="#" target="_blank" rel="noopener noreferrer">New Tab ↗</a></span>
-            </div>
-        </div>
-    </div>
-</div>
+
 

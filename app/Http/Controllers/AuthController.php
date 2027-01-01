@@ -116,7 +116,7 @@ class AuthController extends Controller
                 return redirect()->route('two-factor.challenge');
             }
 
-            \App\Services\AuditLogger::auth('login.success', "User signed in successfully: {$user->email}", 'success', [], $user);
+            \App\Services\SecurityAlertService::dispatchLoginAlert($user, $request);
 
             return redirect(route("panel.dashboard"))->with('success', 'Great! You have Successfully logged in');
         }

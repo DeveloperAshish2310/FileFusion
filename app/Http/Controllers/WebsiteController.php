@@ -687,8 +687,9 @@ class WebsiteController extends Controller
 
             // Create the Browsershot directory if it doesn't already exist
             if (!file_exists($directory)) {
-                mkdir($directory, 0755, true);
+                @mkdir($directory, 0777, true);
             }
+            @chmod($directory, 0777);
 
             // Capture screenshot via fast Cloud APIs (No NPM/Node/Chromium server dependencies)
             $imageBinary = null;
@@ -696,7 +697,7 @@ class WebsiteController extends Controller
             // Strategy 1: Microlink Cloud Screenshot API
             try {
                 $microlinkUrl = "https://api.microlink.io/?url=" . urlencode($website_url) . "&screenshot=true&meta=false&embed=screenshot.url";
-                $apiRes = \Illuminate\Support\Facades\Http::timeout(12)->withHeaders([
+                $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(12)->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                 ])->get($microlinkUrl);
 
@@ -709,7 +710,7 @@ class WebsiteController extends Controller
             if (!$imageBinary) {
                 try {
                     $mshotsUrl = "https://s0.wp.com/mshots/v1/" . urlencode($website_url) . "?w=1280&h=720";
-                    $apiRes = \Illuminate\Support\Facades\Http::timeout(10)->withHeaders([
+                    $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(10)->withHeaders([
                         'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                     ])->get($mshotsUrl);
 
@@ -723,19 +724,36 @@ class WebsiteController extends Controller
             if (!$imageBinary) {
                 try {
                     $thumUrl = "https://image.thum.io/get/width/1200/crop/720/" . $website_url;
-                    $apiRes = \Illuminate\Support\Facades\Http::timeout(10)->get($thumUrl);
+                    $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(10)->get($thumUrl);
                     if ($apiRes->successful() && strlen($apiRes->body()) > 1000) {
                         $imageBinary = $apiRes->body();
                     }
                 } catch (\Throwable $e) {}
             }
 
+            // Strategy 4: High-Res Site Icon / Favicon Fallback (Guaranteed fast capture)
+            if (!$imageBinary) {
+                try {
+                    $parsedDomain = parse_url($website_url, PHP_URL_HOST) ?: $website_url;
+                    $faviconUrl = "https://www.google.com/s2/favicons?domain=" . urlencode($parsedDomain) . "&sz=128";
+                    $apiRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(6)->get($faviconUrl);
+                    if ($apiRes->successful() && strlen($apiRes->body()) > 200) {
+                        $imageBinary = $apiRes->body();
+                    }
+                } catch (\Throwable $e) {}
+            }
+
             if ($imageBinary) {
-                file_put_contents($filePath, $imageBinary);
+                $savedName = \App\Helpers\ThumbnailHelper::optimizeAndSaveBinary($imageBinary, $directory, 'jpg', 640, 82);
+                if (!$savedName) {
+                    file_put_contents($filePath, $imageBinary);
+                    @chmod($filePath, 0666);
+                    $savedName = $fileName;
+                }
                 $response['code'] = 200;
                 $response['message'] = 'Screenshot Captured Successfully';
-                $response['ss_path'] = 'Browsershot/' . $fileName;
-                $response['ss_name'] = $fileName;
+                $response['ss_path'] = 'Browsershot/' . $savedName;
+                $response['ss_name'] = $savedName;
                 $response['reason'] = null;
             } else {
                 $response['message'] = 'Unable to capture screenshot from target website.';

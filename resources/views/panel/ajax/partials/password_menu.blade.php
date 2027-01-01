@@ -19,15 +19,9 @@
             <button type="button" class="ff-dropdown-item js-copy-url-btn" data-url="{{ $pw->url }}">
                 <i data-lucide="copy" class="w-[15px] h-[15px]"></i> Copy site link
             </button>
-            <a href="{{ $pw->url }}" target="_blank" rel="noopener noreferrer" class="ff-dropdown-item">
+            <a href="{{ $pw->url }}" target="_blank" rel="noopener noreferrer" class="ff-dropdown-item ff-show-mobile">
                 <i data-lucide="external-link" class="w-[15px] h-[15px]"></i> Open site in new tab
             </a>
-            <button type="button" class="ff-dropdown-item js-open-private-window" data-url="{{ $pw->url }}" data-title="{{ $pw->title }}">
-                <i data-lucide="shield" class="w-[15px] h-[15px]"></i> Open in Private Window
-            </button>
-            <button type="button" class="ff-dropdown-item js-open-inapp-preview" data-url="{{ $pw->url }}" data-title="{{ $pw->title }}">
-                <i data-lucide="maximize-2" class="w-[15px] h-[15px]"></i> In-App Preview
-            </button>
         @endif
         <button type="button" class="ff-dropdown-item ff-pw-hide-btn" data-token="{{ $pw->reveal_token ?? '' }}" data-hidden="{{ $pw->is_hidden ? '1' : '0' }}">
             <i data-lucide="{{ $pw->is_hidden ? 'eye' : 'eye-off' }}" class="w-[15px] h-[15px]"></i>

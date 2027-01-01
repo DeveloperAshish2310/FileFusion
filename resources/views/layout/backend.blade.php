@@ -488,89 +488,7 @@
                 return true;
             }
 
-            function openPrivateWindow(url, title) {
-                if (!url) return;
-                haptic('selection');
-                var w = Math.min(1040, Math.round(window.screen.availWidth * 0.88));
-                var h = Math.min(780, Math.round(window.screen.availHeight * 0.88));
-                var left = Math.max(0, Math.round((window.screen.availWidth - w) / 2) + (window.screenLeft || window.screenX || 0));
-                var top = Math.max(0, Math.round((window.screen.availHeight - h) / 2) + (window.screenTop || window.screenY || 0));
-                var features = 'width=' + w + ',height=' + h + ',top=' + top + ',left=' + left + ',menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=yes';
-                
-                try {
-                    var win = window.open(url, '_blank', features);
-                    if (win) {
-                        try { win.opener = null; } catch(e) {}
-                        win.focus();
-                        toast('Opened in Private Mini-Window 🕶️', 'info', 2000);
-                        return win;
-                    }
-                } catch(e) {}
-                
-                // Fallback if popup blocker or mobile
-                window.open(url, '_blank', 'noopener,noreferrer');
-            }
-
-            function openInAppPreview(url, title) {
-                if (!url) return;
-                haptic('selection');
-                var modal = document.getElementById('ffInAppBrowserModal');
-                var iframe = document.getElementById('ffInAppBrowserIframe');
-                var titleEl = document.getElementById('ffInAppBrowserTitle');
-                var urlText = document.getElementById('ffInAppBrowserUrlText');
-                var openExtBtn = document.getElementById('ffInAppBrowserExtBtn');
-                var noticeExtLink = document.getElementById('ffInAppNoticeExtLink');
-                var openPrivateBtn = document.getElementById('ffInAppBrowserPrivateBtn');
-                var copyBtn = document.getElementById('ffInAppBrowserCopyBtn');
-
-                if (modal && iframe) {
-                    if (titleEl) titleEl.textContent = title || 'Web Preview';
-                    if (urlText) urlText.textContent = url;
-                    if (openExtBtn) openExtBtn.href = url;
-                    if (noticeExtLink) noticeExtLink.href = url;
-                    if (openPrivateBtn) openPrivateBtn.setAttribute('data-url', url);
-                    if (copyBtn) copyBtn.setAttribute('data-url', url);
-
-                    iframe.src = 'about:blank';
-                    modal.style.display = 'flex';
-                    document.body.style.overflow = 'hidden';
-
-                    setTimeout(function() {
-                        iframe.src = url;
-                    }, 60);
-                    icons();
-                }
-            }
-
-            function closeInAppPreview() {
-                var modal = document.getElementById('ffInAppBrowserModal');
-                var iframe = document.getElementById('ffInAppBrowserIframe');
-                if (modal) {
-                    modal.style.display = 'none';
-                    document.body.style.overflow = '';
-                    if (iframe) iframe.src = 'about:blank';
-                }
-            }
-
-            function toggleInAppMaximize() {
-                var win = document.getElementById('ffInAppBrowserWindow');
-                if (win) win.classList.toggle('is-maximized');
-            }
-
-            function reloadInAppPreview() {
-                var iframe = document.getElementById('ffInAppBrowserIframe');
-                var urlText = document.getElementById('ffInAppBrowserUrlText');
-                if (iframe && urlText && urlText.textContent && urlText.textContent !== 'https://...') {
-                    var curr = urlText.textContent;
-                    iframe.src = 'about:blank';
-                    setTimeout(function() { iframe.src = curr; }, 80);
-                }
-            }
-
             window.ffOpenBrowser = openInBrowser;
-            window.ffOpenPrivateWindow = openPrivateWindow;
-            window.ffOpenInAppPreview = openInAppPreview;
-            window.ffCloseInAppPreview = closeInAppPreview;
 
             return {
                 setTheme: setTheme,
@@ -591,11 +509,6 @@
                 openBottomSheet: openBottomSheet,
                 closeBottomSheet: closeBottomSheet,
                 openInBrowser: openInBrowser,
-                openPrivateWindow: openPrivateWindow,
-                openInAppPreview: openInAppPreview,
-                closeInAppPreview: closeInAppPreview,
-                toggleInAppMaximize: toggleInAppMaximize,
-                reloadInAppPreview: reloadInAppPreview,
                 theme: function() {
                     return root.dataset.theme;
                 },
@@ -696,39 +609,133 @@
                         }, 1800);
                     }
                 }
-            }, true);
+            });
 
-            // Universal Delegated Handler for Private Mini-Window and In-App Preview
-            document.addEventListener('click', function(e) {
-                var privBtn = e.target.closest('[data-ff-open-private], .js-open-private-window');
-                if (privBtn) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    var url = privBtn.getAttribute('data-url') || (privBtn.tagName === 'A' ? privBtn.getAttribute('href') : '') || '';
-                    var title = privBtn.getAttribute('data-title') || '';
-                    if (url && url !== '#' && !url.startsWith('javascript:')) {
-                        openPrivateWindow(url, title);
+            // Universal Long-Press Handler: Open 3-dot actions menu on link / card hold
+            (function() {
+                var longPressTimer = null;
+                var longPressTarget = null;
+                var touchStartX = 0;
+                var touchStartY = 0;
+                var longPressedJustFired = false;
+                var LONG_PRESS_DURATION = 400; // ms
+
+                function cancelLongPress() {
+                    if (longPressTimer) {
+                        clearTimeout(longPressTimer);
+                        longPressTimer = null;
                     }
-                    return;
+                    longPressTarget = null;
                 }
 
-                var prevBtn = e.target.closest('[data-ff-open-preview], .js-open-inapp-preview');
-                if (prevBtn) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    var url = prevBtn.getAttribute('data-url') || (prevBtn.tagName === 'A' ? prevBtn.getAttribute('href') : '') || '';
-                    var title = prevBtn.getAttribute('data-title') || '';
-                    if (url && url !== '#' && !url.startsWith('javascript:')) {
-                        openInAppPreview(url, title);
-                    }
-                    return;
-                }
-            }, true);
+                function openCardMenu(element) {
+                    if (!element) return false;
+                    // Find card container, link tile, or list row
+                    var card = element.closest('.ff-tile, .ff-card, .ff-list-row, .ff-item-card, [data-ff-menu]');
+                    if (!card) return false;
 
-            // Universal Interceptor: Ensure all external & target="_blank" links open in external browser
+                    var trigger = card.querySelector('[data-ff-menu-trigger]');
+                    var wrap = card.querySelector('[data-ff-menu]') || (card.hasAttribute('data-ff-menu') ? card : null);
+                    var panel = wrap ? wrap.querySelector('[data-ff-menu-panel]') : null;
+
+                    if (!panel && trigger) {
+                        var altWrap = trigger.closest('[data-ff-menu]');
+                        if (altWrap) panel = altWrap.querySelector('[data-ff-menu-panel]');
+                    }
+
+                    if (panel) {
+                        window.ff.closeAllMenus(panel);
+                        panel.hidden = false;
+                        card.classList.add('has-active-menu');
+                        
+                        // Tactile haptic feedback
+                        if (window.ffTriggerHaptic) {
+                            window.ffTriggerHaptic('medium');
+                        } else if (navigator.vibrate) {
+                            try { navigator.vibrate(40); } catch(e) {}
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+
+                document.addEventListener('touchstart', function(e) {
+                    if (e.touches.length !== 1) {
+                        cancelLongPress();
+                        return;
+                    }
+
+                    var target = e.target;
+                    // Skip if tapping directly on explicit action buttons / controls
+                    if (target.closest('button, input, select, textarea, [data-ff-menu-trigger], [data-ff-menu-panel], .ff-quick-btn, .toggle-star, .ff-checkbox, .ff-switch, .ff-menu-btn')) {
+                        cancelLongPress();
+                        return;
+                    }
+
+                    // Check if touching inside a link card, bookmark thumbnail, or list row
+                    var card = target.closest('.ff-tile, .ff-card, .ff-list-row, .ff-item-card, a.ff-tile-thumb, .ff-thumb-link, .ff-list-title');
+                    if (!card) return;
+
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    longPressTarget = target;
+
+                    cancelLongPress();
+                    longPressTimer = setTimeout(function() {
+                        if (longPressTarget) {
+                            if (openCardMenu(longPressTarget)) {
+                                longPressedJustFired = true;
+                                setTimeout(function() {
+                                    longPressedJustFired = false;
+                                }, 600);
+                            }
+                        }
+                        longPressTimer = null;
+                    }, LONG_PRESS_DURATION);
+                }, { passive: true });
+
+                document.addEventListener('touchmove', function(e) {
+                    if (!longPressTimer) return;
+                    if (e.touches.length !== 1) {
+                        cancelLongPress();
+                        return;
+                    }
+                    var diffX = Math.abs(e.touches[0].clientX - touchStartX);
+                    var diffY = Math.abs(e.touches[0].clientY - touchStartY);
+                    // Cancel if user is scrolling/swiping (> 8px)
+                    if (diffX > 8 || diffY > 8) {
+                        cancelLongPress();
+                    }
+                }, { passive: true });
+
+                document.addEventListener('touchend', cancelLongPress, { passive: true });
+                document.addEventListener('touchcancel', cancelLongPress, { passive: true });
+
+                // Suppress browser context menu and accidental link clicks after long-press activates
+                document.addEventListener('contextmenu', function(e) {
+                    if (longPressedJustFired) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                }, true);
+
+                document.addEventListener('click', function(e) {
+                    if (longPressedJustFired) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                }, true);
+            })();
+
+            // Universal Interceptor: Ensure all external & target="_blank" links open in external browser on native Android
             document.addEventListener('click', function(e) {
                 var link = e.target.closest('a[href]');
                 if (!link) return;
+
+                // If user clicked an action button inside the link, do not intercept
+                if (e.target.closest('button, [data-ff-menu-trigger], .ff-quick-btn, .toggle-star, .ff-checkbox, .ff-menu-btn')) return;
 
                 var href = link.getAttribute('href');
                 if (!href || href === '#' || href.startsWith('javascript:') || href.startsWith('#')) return;
@@ -746,14 +753,14 @@
                     }
                 }
 
-                var isNative = !!(window.FileFusionAndroidBrowser || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || window.isNativeApp || (navigator.userAgent && (navigator.userAgent.includes('FileFusion') || navigator.userAgent.includes('Android'))));
+                var isNative = !!(window.FileFusionAndroidBrowser || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || (navigator.userAgent && navigator.userAgent.includes('FileFusionApp')));
 
                 if (isNative && (isTargetBlank || isExternal)) {
                     e.preventDefault();
                     e.stopPropagation();
                     openInBrowser(href);
                 }
-            }, true);
+            });
 
             // Intercept internal link navigation to show non-blocking progress bar
             document.addEventListener('click', function(e) {

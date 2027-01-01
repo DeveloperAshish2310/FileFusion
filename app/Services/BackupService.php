@@ -19,8 +19,9 @@ class BackupService
     {
         $dir = storage_path('app/' . self::BACKUP_DIR);
         if (!file_exists($dir)) {
-            mkdir($dir, 0755, true);
+            @mkdir($dir, 0777, true);
         }
+        @chmod($dir, 0777);
         return $dir;
     }
 
@@ -29,8 +30,15 @@ class BackupService
      */
     public static function createDatabaseDump(?string $destSqlPath = null): string
     {
-        $destPath = $destSqlPath ?: tempnam(sys_get_temp_dir(), 'ff_db_dump_') . '.sql';
-        $handle = fopen($destPath, 'w+b');
+        $tempDir = sys_get_temp_dir();
+        if (!is_writable($tempDir)) {
+            $tempDir = storage_path('framework/cache');
+            if (!file_exists($tempDir)) {
+                @mkdir($tempDir, 0777, true);
+            }
+        }
+        $destPath = $destSqlPath ?: ($tempDir . DIRECTORY_SEPARATOR . 'ff_db_dump_' . uniqid() . '.sql');
+        $handle = @fopen($destPath, 'w+b');
         if (!$handle) {
             throw new Exception("Unable to create database dump file at: {$destPath}");
         }
@@ -68,7 +76,7 @@ class BackupService
                 fwrite($handle, $createStatement . ";\n\n");
             }
 
-            // Dump data in chunks of 500
+            // Dump data in chunks
             $count = DB::table($table)->count();
             if ($count > 0) {
                 fwrite($handle, "-- Dumping data for table `{$table}` ({$count} rows)\n");
@@ -120,6 +128,36 @@ class BackupService
     }
 
     /**
+     * Helper to safely finalize and move a staged ZIP archive to its target path.
+     */
+    protected static function finalizeZip(ZipArchive $zip, string $stagingPath, string $finalPath, ?string $sqlDumpPath = null): void
+    {
+        $closed = $zip->close();
+        if ($sqlDumpPath && file_exists($sqlDumpPath)) {
+            @unlink($sqlDumpPath);
+        }
+
+        if (!$closed) {
+            throw new Exception("ZipArchive::close() failed to write archive. Please verify system /tmp disk space and permissions.");
+        }
+
+        if ($stagingPath !== $finalPath) {
+            if (file_exists($finalPath)) {
+                @unlink($finalPath);
+            }
+            if (!@copy($stagingPath, $finalPath)) {
+                if (!@rename($stagingPath, $finalPath)) {
+                    throw new Exception("Failed to move backup archive from temporary staging [{$stagingPath}] to destination [{$finalPath}].");
+                }
+            } else {
+                @unlink($stagingPath);
+            }
+        }
+
+        @chmod($finalPath, 0666);
+    }
+
+    /**
      * Create a Full System Backup (Database + Uploaded Physical Files + Config Manifest).
      */
     public static function createFullBackup(): array
@@ -129,9 +167,20 @@ class BackupService
         $filename = "backup_full_{$timestamp}.zip";
         $zipPath = $backupDir . DIRECTORY_SEPARATOR . $filename;
 
+        // Stage in /tmp to guarantee 100% write permission regardless of restrictive storage ownership
+        $tempDir = sys_get_temp_dir();
+        if (!is_writable($tempDir)) {
+            $tempDir = $backupDir;
+        }
+        $stagingPath = $tempDir . DIRECTORY_SEPARATOR . 'stage_full_' . uniqid() . '.zip';
+
         $zip = new ZipArchive();
-        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new Exception("Cannot create zip archive at: {$zipPath}");
+        if ($zip->open($stagingPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            // Fallback directly to zipPath
+            if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new Exception("Cannot create zip archive at: {$zipPath}");
+            }
+            $stagingPath = $zipPath;
         }
 
         // 1. Dump Database
@@ -150,20 +199,24 @@ class BackupService
             );
 
             foreach ($iterator as $file) {
+                if ($file->isLink()) continue;
                 $filePath = $file->getRealPath();
-                $relPath = substr($filePath, strlen($storageAppPath) + 1);
+                if (!$filePath || !@is_readable($filePath)) continue;
 
-                // Skip the backups directory itself
-                if (str_starts_with(str_replace('\\', '/', $relPath), self::BACKUP_DIR)) {
+                $relPath = substr($filePath, strlen($storageAppPath) + 1);
+                $cleanRel = str_replace('\\', '/', $relPath);
+
+                // Skip the backups directory and temporary chunks
+                if (str_starts_with($cleanRel, self::BACKUP_DIR) || str_starts_with($cleanRel, 'temp_chunks') || str_starts_with($cleanRel, 'chunks')) {
                     continue;
                 }
 
                 if ($file->isDir()) {
-                    $zip->addEmptyDir('storage/' . str_replace('\\', '/', $relPath));
+                    $zip->addEmptyDir('storage/' . $cleanRel);
                 } elseif ($file->isFile()) {
-                    $zip->addFile($filePath, 'storage/' . str_replace('\\', '/', $relPath));
+                    $zip->addFile($filePath, 'storage/' . $cleanRel);
                     $totalFilesCount++;
-                    $totalUncompressedBytes += filesize($filePath);
+                    $totalUncompressedBytes += @filesize($filePath) ?: 0;
                 }
             }
         }
@@ -183,8 +236,7 @@ class BackupService
         ];
         $zip->addFromString('backup_manifest.json', json_encode($manifest, JSON_PRETTY_PRINT));
 
-        $zip->close();
-        @unlink($sqlDumpPath);
+        self::finalizeZip($zip, $stagingPath, $zipPath, $sqlDumpPath);
 
         $compressedSize = file_exists($zipPath) ? filesize($zipPath) : 0;
         $checksum = file_exists($zipPath) ? hash_file('sha256', $zipPath) : '';
@@ -212,9 +264,18 @@ class BackupService
         $filename = "backup_db_{$timestamp}.zip";
         $zipPath = $backupDir . DIRECTORY_SEPARATOR . $filename;
 
+        $tempDir = sys_get_temp_dir();
+        if (!is_writable($tempDir)) {
+            $tempDir = $backupDir;
+        }
+        $stagingPath = $tempDir . DIRECTORY_SEPARATOR . 'stage_db_' . uniqid() . '.zip';
+
         $zip = new ZipArchive();
-        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new Exception("Cannot create zip archive at: {$zipPath}");
+        if ($zip->open($stagingPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new Exception("Cannot create zip archive at: {$zipPath}");
+            }
+            $stagingPath = $zipPath;
         }
 
         $sqlDumpPath = self::createDatabaseDump();
@@ -227,8 +288,8 @@ class BackupService
             'uncompressed_bytes' => filesize($sqlDumpPath),
         ];
         $zip->addFromString('backup_manifest.json', json_encode($manifest, JSON_PRETTY_PRINT));
-        $zip->close();
-        @unlink($sqlDumpPath);
+
+        self::finalizeZip($zip, $stagingPath, $zipPath, $sqlDumpPath);
 
         $compressedSize = file_exists($zipPath) ? filesize($zipPath) : 0;
         $checksum = file_exists($zipPath) ? hash_file('sha256', $zipPath) : '';
@@ -255,9 +316,18 @@ class BackupService
         $filename = "backup_files_{$timestamp}.zip";
         $zipPath = $backupDir . DIRECTORY_SEPARATOR . $filename;
 
+        $tempDir = sys_get_temp_dir();
+        if (!is_writable($tempDir)) {
+            $tempDir = $backupDir;
+        }
+        $stagingPath = $tempDir . DIRECTORY_SEPARATOR . 'stage_files_' . uniqid() . '.zip';
+
         $zip = new ZipArchive();
-        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new Exception("Cannot create zip archive at: {$zipPath}");
+        if ($zip->open($stagingPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new Exception("Cannot create zip archive at: {$zipPath}");
+            }
+            $stagingPath = $zipPath;
         }
 
         $storageAppPath = storage_path('app');
@@ -271,19 +341,23 @@ class BackupService
             );
 
             foreach ($iterator as $file) {
+                if ($file->isLink()) continue;
                 $filePath = $file->getRealPath();
-                $relPath = substr($filePath, strlen($storageAppPath) + 1);
+                if (!$filePath || !@is_readable($filePath)) continue;
 
-                if (str_starts_with(str_replace('\\', '/', $relPath), self::BACKUP_DIR)) {
+                $relPath = substr($filePath, strlen($storageAppPath) + 1);
+                $cleanRel = str_replace('\\', '/', $relPath);
+
+                if (str_starts_with($cleanRel, self::BACKUP_DIR) || str_starts_with($cleanRel, 'temp_chunks') || str_starts_with($cleanRel, 'chunks')) {
                     continue;
                 }
 
                 if ($file->isDir()) {
-                    $zip->addEmptyDir('storage/' . str_replace('\\', '/', $relPath));
+                    $zip->addEmptyDir('storage/' . $cleanRel);
                 } elseif ($file->isFile()) {
-                    $zip->addFile($filePath, 'storage/' . str_replace('\\', '/', $relPath));
+                    $zip->addFile($filePath, 'storage/' . $cleanRel);
                     $totalFilesCount++;
-                    $totalUncompressedBytes += filesize($filePath);
+                    $totalUncompressedBytes += @filesize($filePath) ?: 0;
                 }
             }
         }
@@ -295,7 +369,8 @@ class BackupService
             'uncompressed_bytes' => $totalUncompressedBytes,
         ];
         $zip->addFromString('backup_manifest.json', json_encode($manifest, JSON_PRETTY_PRINT));
-        $zip->close();
+
+        self::finalizeZip($zip, $stagingPath, $zipPath);
 
         $compressedSize = file_exists($zipPath) ? filesize($zipPath) : 0;
         $checksum = file_exists($zipPath) ? hash_file('sha256', $zipPath) : '';
@@ -323,9 +398,18 @@ class BackupService
         $filename = "backup_codebase_{$timestamp}.zip";
         $zipPath = $backupDir . DIRECTORY_SEPARATOR . $filename;
 
+        $tempDir = sys_get_temp_dir();
+        if (!is_writable($tempDir)) {
+            $tempDir = $backupDir;
+        }
+        $stagingPath = $tempDir . DIRECTORY_SEPARATOR . 'stage_codebase_' . uniqid() . '.zip';
+
         $zip = new ZipArchive();
-        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new Exception("Cannot create zip archive at: {$zipPath}");
+        if ($zip->open($stagingPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new Exception("Cannot create zip archive at: {$zipPath}");
+            }
+            $stagingPath = $zipPath;
         }
 
         // 1. Dump Database
@@ -356,16 +440,24 @@ class BackupService
                 );
 
                 foreach ($iterator as $file) {
+                    if ($file->isLink()) continue;
                     $filePath = $file->getRealPath();
+                    if (!$filePath || !@is_readable($filePath)) continue;
+
                     $relPath = substr($filePath, strlen($basePath) + 1);
                     $zipEntryName = str_replace('\\', '/', $relPath);
+
+                    // Skip symlinks or public/storage
+                    if (str_starts_with($zipEntryName, 'public/storage')) {
+                        continue;
+                    }
 
                     if ($file->isDir()) {
                         $zip->addEmptyDir($zipEntryName);
                     } elseif ($file->isFile()) {
                         $zip->addFile($filePath, $zipEntryName);
                         $totalFilesCount++;
-                        $totalUncompressedBytes += filesize($filePath);
+                        $totalUncompressedBytes += @filesize($filePath) ?: 0;
                     }
                 }
             }
@@ -385,14 +477,14 @@ class BackupService
 
         foreach ($rootFiles as $rf) {
             $rfPath = $basePath . DIRECTORY_SEPARATOR . $rf;
-            if (file_exists($rfPath)) {
+            if (file_exists($rfPath) && @is_readable($rfPath)) {
                 $zip->addFile($rfPath, $rf);
                 $totalFilesCount++;
-                $totalUncompressedBytes += filesize($rfPath);
+                $totalUncompressedBytes += @filesize($rfPath) ?: 0;
             }
         }
 
-        // Add storage files (excluding backups directory)
+        // Add storage files (safely excluding backups directory and active logs)
         $storageAppPath = storage_path('app');
         if (is_dir($storageAppPath)) {
             $iterator = new \RecursiveIteratorIterator(
@@ -401,19 +493,23 @@ class BackupService
             );
 
             foreach ($iterator as $file) {
+                if ($file->isLink()) continue;
                 $filePath = $file->getRealPath();
-                $relPath = substr($filePath, strlen($storageAppPath) + 1);
+                if (!$filePath || !@is_readable($filePath)) continue;
 
-                if (str_starts_with(str_replace('\\', '/', $relPath), self::BACKUP_DIR)) {
+                $relPath = substr($filePath, strlen($storageAppPath) + 1);
+                $cleanRel = str_replace('\\', '/', $relPath);
+
+                if (str_starts_with($cleanRel, self::BACKUP_DIR) || str_starts_with($cleanRel, 'temp_chunks') || str_starts_with($cleanRel, 'chunks')) {
                     continue;
                 }
 
                 if ($file->isDir()) {
-                    $zip->addEmptyDir('storage/' . str_replace('\\', '/', $relPath));
+                    $zip->addEmptyDir('storage/' . $cleanRel);
                 } elseif ($file->isFile()) {
-                    $zip->addFile($filePath, 'storage/' . str_replace('\\', '/', $relPath));
+                    $zip->addFile($filePath, 'storage/' . $cleanRel);
                     $totalFilesCount++;
-                    $totalUncompressedBytes += filesize($filePath);
+                    $totalUncompressedBytes += @filesize($filePath) ?: 0;
                 }
             }
         }
@@ -432,8 +528,8 @@ class BackupService
             'uncompressed_bytes' => $totalUncompressedBytes,
         ];
         $zip->addFromString('backup_manifest.json', json_encode($manifest, JSON_PRETTY_PRINT));
-        $zip->close();
-        @unlink($sqlDumpPath);
+
+        self::finalizeZip($zip, $stagingPath, $zipPath, $sqlDumpPath);
 
         $compressedSize = file_exists($zipPath) ? filesize($zipPath) : 0;
         $checksum = file_exists($zipPath) ? hash_file('sha256', $zipPath) : '';

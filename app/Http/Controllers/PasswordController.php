@@ -701,9 +701,19 @@ class PasswordController extends Controller
         $cleanUrl = Encryptor::decrypt($password->url) ?: $password->url;
 
         if ($fieldIndex !== null && is_numeric($fieldIndex)) {
-            $rawAuthFields = Encryptor::decrypt($password->auth_fields);
-            $fields = $rawAuthFields ? json_decode($rawAuthFields, true) : [];
+            $rawAuthFields = $password->auth_fields;
+            if (is_string($rawAuthFields)) {
+                $rawAuthFields = Encryptor::decrypt($rawAuthFields);
+            }
+
+            $fields = is_array($rawAuthFields)
+                ? $rawAuthFields
+                : (is_string($rawAuthFields) ? (json_decode($rawAuthFields, true) ?: []) : []);
+
             $secret = $fields[(int)$fieldIndex]['value'] ?? '';
+            if (is_string($secret)) {
+                $secret = Encryptor::decrypt($secret) ?? $secret;
+            }
             $fieldName = $fields[(int)$fieldIndex]['label'] ?? 'Field #' . $fieldIndex;
 
             \App\Services\AuditLogger::password('revealed', "Decrypted secret field '{$fieldName}' for credential: {$cleanTitle}", 'success', [
@@ -712,7 +722,7 @@ class PasswordController extends Controller
                 'field_label' => $fieldName,
             ], $user);
         } else {
-            $secret = Encryptor::decrypt($password->password) ?? '';
+            $secret = is_string($password->password) ? (Encryptor::decrypt($password->password) ?? '') : ($password->password ?? '');
 
             \App\Services\AuditLogger::password('revealed', "Decrypted confidential password for: {$cleanTitle}", 'success', [
                 'password_id' => $password->id,

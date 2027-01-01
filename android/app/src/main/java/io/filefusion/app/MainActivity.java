@@ -180,6 +180,95 @@ public class MainActivity extends BridgeActivity {
                         }
                         return false;
                     }
+
+                    @android.webkit.JavascriptInterface
+                    public boolean openIncognito(final String url) {
+                        try {
+                            if (url != null && !url.trim().isEmpty()) {
+                                String targetUrl = url.trim();
+                                if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://") && !targetUrl.startsWith("mailto:") && !targetUrl.startsWith("tel:")) {
+                                    targetUrl = "https://" + targetUrl;
+                                }
+                                Uri uri = Uri.parse(targetUrl);
+                                PackageManager pm = getPackageManager();
+
+                                // 1. Priority: Dedicated Privacy Browsers (DuckDuckGo, Firefox Focus/Klar, Brave, Tor)
+                                String[] privacyBrowsers = new String[] {
+                                    "com.duckduckgo.mobile.android",
+                                    "org.mozilla.focus",
+                                    "org.mozilla.klar",
+                                    "com.brave.browser",
+                                    "org.torproject.torbrowser"
+                                };
+
+                                for (String pkg : privacyBrowsers) {
+                                    try {
+                                        pm.getPackageInfo(pkg, 0);
+                                        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                                        intent.setPackage(pkg);
+                                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                        intent.putExtra("com.google.android.apps.chrome.EXTRA_OPEN_NEW_INCOGNITO_TAB", true);
+                                        intent.putExtra("EXTRA_INCOGNITO", true);
+                                        startActivity(intent);
+                                        return true;
+                                    } catch (PackageManager.NameNotFoundException ignored) {}
+                                }
+
+                                // 2. Firefox with private browsing extra
+                                try {
+                                    pm.getPackageInfo("org.mozilla.firefox", 0);
+                                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                                    intent.setPackage("org.mozilla.firefox");
+                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    intent.putExtra("private_browsing_mode", true);
+                                    intent.putExtra("EXTRA_INCOGNITO", true);
+                                    startActivity(intent);
+                                    return true;
+                                } catch (PackageManager.NameNotFoundException ignored) {}
+
+                                // 3. Samsung Internet with secret mode extra
+                                try {
+                                    pm.getPackageInfo("com.sec.android.app.sbrowser", 0);
+                                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                                    intent.setPackage("com.sec.android.app.sbrowser");
+                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    intent.putExtra("secret_mode", true);
+                                    intent.putExtra("EXTRA_INCOGNITO", true);
+                                    startActivity(intent);
+                                    return true;
+                                } catch (PackageManager.NameNotFoundException ignored) {}
+
+                                // 4. Microsoft Edge with in-private extra
+                                try {
+                                    pm.getPackageInfo("com.microsoft.emmx", 0);
+                                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                                    intent.setPackage("com.microsoft.emmx");
+                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    intent.putExtra("com.microsoft.emmx.in_private", true);
+                                    intent.putExtra("in_private", true);
+                                    intent.putExtra("EXTRA_INCOGNITO", true);
+                                    startActivity(intent);
+                                    return true;
+                                } catch (PackageManager.NameNotFoundException ignored) {}
+
+                                // 5. Default browser fallback with all standard private / incognito intent extras
+                                Intent fallbackIntent = new Intent(Intent.ACTION_VIEW, uri);
+                                fallbackIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                fallbackIntent.putExtra("com.google.android.apps.chrome.EXTRA_OPEN_NEW_INCOGNITO_TAB", true);
+                                fallbackIntent.putExtra("com.android.chrome.EXTRA_OPEN_NEW_INCOGNITO_TAB", true);
+                                fallbackIntent.putExtra("org.chromium.chrome.browser.incognito.OPEN_INCOGNITO_TAB", true);
+                                fallbackIntent.putExtra("private_browsing_mode", true);
+                                fallbackIntent.putExtra("secret_mode", true);
+                                fallbackIntent.putExtra("in_private", true);
+                                fallbackIntent.putExtra("EXTRA_INCOGNITO", true);
+                                startActivity(fallbackIntent);
+                                return true;
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        return false;
+                    }
                 }, "FileFusionAndroidBrowser");
 
                 webView.addJavascriptInterface(new Object() {

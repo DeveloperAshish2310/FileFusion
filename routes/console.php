@@ -12,35 +12,35 @@ Artisan::command('cron:run', function () {
     $cron = new \App\Http\Controllers\CronController();
     $req = new \Illuminate\Http\Request();
     $res = $cron->run($req);
-    $this->info($res->getContent());
+    $this->line($res->getContent());
 })->purpose('Run background notifications and maintenance cron');
 
 Artisan::command('cron:master', function () {
     $cron = new \App\Http\Controllers\CronController();
     $req = new \Illuminate\Http\Request();
     $res = $cron->master($req);
-    $this->info($res->getContent());
+    $this->line($res->getContent());
 })->purpose('Run all cron tasks, schedule, and queue with overlap lock protection');
 
 Artisan::command('cron:queue', function () {
     $cron = new \App\Http\Controllers\CronController();
     $req = new \Illuminate\Http\Request();
     $res = $cron->queueJobs($req);
-    $this->info($res->getContent());
+    $this->line($res->getContent());
 })->purpose('Process background async queue jobs');
 
 Artisan::command('cron:backup:db', function () {
     $cron = new \App\Http\Controllers\CronController();
     $req = new \Illuminate\Http\Request();
     $res = $cron->backupDb($req);
-    $this->info($res->getContent());
+    $this->line($res->getContent());
 })->purpose('Run daily automated database SQL backup and offsite dispatch');
 
 Artisan::command('cron:backup:full', function () {
     $cron = new \App\Http\Controllers\CronController();
     $req = new \Illuminate\Http\Request();
     $res = $cron->backupFull($req);
-    $this->info($res->getContent());
+    $this->line($res->getContent());
 })->purpose('Run daily automated whole site codebase & HTML backup and offsite dispatch');
 
 Artisan::command('backup:db', function () {
