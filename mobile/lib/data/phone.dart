@@ -198,9 +198,20 @@ class Reminders {
 
   static Future<void> askPermission() async => _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
 
-  static DateTime? timeFor(Item task) {
+  static int _id(Item task) => task.uuid.hashCode & 0x7fffffff;
+
+  static DateTime? _timeOf(Item task) {
     final due = task.text('due_date');
-    final time = DateTime.tryParse(task.text('remind_at')) ?? (due.endsWith('00:00') ? null : DateTime.tryParse(due));
+    return DateTime.tryParse(task.text('remind_at')) ?? (due.endsWith('00:00') ? null : DateTime.tryParse(due));
+  }
+
+  static bool _isJustDue(Item task) {
+    final late = DateTime.now().difference(_timeOf(task) ?? DateTime(0));
+    return !late.isNegative && late.inHours < 1;
+  }
+
+  static DateTime? timeFor(Item task) {
+    final time = _timeOf(task);
     return task.flag('is_completed') || time == null || time.isBefore(DateTime.now()) ? null : time;
   }
 
@@ -213,17 +224,28 @@ class Reminders {
     final key = next.map((e) => '${e.$1}${e.$2.uuid}${e.$2.title}${e.$2.hidden}').join();
     if (key == _scheduled) return;
     _scheduled = key;
-    await _plugin.cancelAllPendingNotifications();
+    // A reminder that is due right now may still be waiting for Android to show it, so it is left alone
+    final keep = {
+      for (final (_, task) in next) _id(task),
+      for (final task in store.list('tasks', hidden: true))
+        if (!task.flag('is_completed') && _isJustDue(task)) _id(task),
+    };
+    for (final pending in await _plugin.pendingNotificationRequests()) {
+      if (!keep.contains(pending.id)) await _plugin.cancel(id: pending.id);
+    }
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await android?.canScheduleExactNotifications() ?? false;
     for (final (time, task) in next) {
       await _plugin.zonedSchedule(
-        id: task.uuid.hashCode & 0x7fffffff,
+        id: _id(task),
         scheduledDate: tz.TZDateTime.from(time, tz.UTC),
         title: task.hidden ? 'Task reminder' : task.title,
         body: task.hidden ? 'Open FileFusion to see it.' : (task.text('notes').isEmpty ? 'Task reminder' : task.text('notes')),
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails('tasks', 'Task reminders', importance: Importance.high, priority: Priority.high),
         ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        // Some phones (OPPO) delay even exact alarms, by hours for a far reminder. They only respect alarm clocks.
+        androidScheduleMode: exact ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
   }
