@@ -90,10 +90,10 @@
     "semantic_hash": "5ebbe11e74b3c48c2c89eb8d3ffc2f55"
   },
   "app/Console/Commands/EncryptLegacyFilesCommand.php": {
-    "mtime": 1786729782.3476553,
-    "seen": 1794331079.5539918,
-    "ast_hash": "40b2b7d201b1f0cd96bd1c6b5c6284e2",
-    "semantic_hash": "40b2b7d201b1f0cd96bd1c6b5c6284e2"
+    "mtime": 1798814429.8837652,
+    "seen": 1798814494.3587599,
+    "ast_hash": "974d0ec0442028454c64acb35bc4b566",
+    "semantic_hash": ""
   },
   "app/Console/Commands/RotateEncryptionKeysCommand.php": {
     "mtime": 1786803959.9951568,
@@ -108,9 +108,9 @@
     "semantic_hash": "c06f498c6a3a7a0c444d032cf7ca7580"
   },
   "app/Helpers/FileEncryptor.php": {
-    "mtime": 1798813059.902872,
-    "seen": 1798814055.0742838,
-    "ast_hash": "2d4d67fb9a783b25ad1830f11fb70ea7",
+    "mtime": 1798814484.88441,
+    "seen": 1798814494.3587599,
+    "ast_hash": "0da80fcac4b6ccd56ca9f978d5704d30",
     "semantic_hash": ""
   },
   "app/Helpers/Helpers.php": {
@@ -294,10 +294,10 @@
     "semantic_hash": "9bdefd718fe8fe16f4276db85ec3b9c9"
   },
   "app/Http/Controllers/UniversalShareController.php": {
-    "mtime": 1788088485.1822836,
-    "seen": 1794331079.5539918,
-    "ast_hash": "f6b8cbeb8eb94124a108f20c371d4000",
-    "semantic_hash": "f6b8cbeb8eb94124a108f20c371d4000"
+    "mtime": 1798814429.8917878,
+    "seen": 1798814494.3587599,
+    "ast_hash": "2f9e8f9370deb804015f7da2633380fd",
+    "semantic_hash": ""
   },
   "app/Http/Controllers/WebsiteController.php": {
     "mtime": 1798813129.1030972,
@@ -468,10 +468,10 @@
     "semantic_hash": "716aca0f0ec79615bb1bd7793e0137ce"
   },
   "app/Services/PushNotificationService.php": {
-    "mtime": 1788092610.0380497,
-    "seen": 1794331079.5539918,
-    "ast_hash": "e974d0bf921d2a9c23c24390b19253dc",
-    "semantic_hash": "e974d0bf921d2a9c23c24390b19253dc"
+    "mtime": 1798814429.8837652,
+    "seen": 1798814494.3587599,
+    "ast_hash": "4993aa46cd4728fdca9cb23bde114237",
+    "semantic_hash": ""
   },
   "app/Services/RemoteStorageService.php": {
     "mtime": 1786985492.042832,
@@ -1008,10 +1008,10 @@
     "semantic_hash": "4f9297ef36243db040ff8e62ca99b3b0"
   },
   "resources/views/panel/about.blade.php": {
-    "mtime": 1787770236.1686697,
-    "seen": 1794331079.5539918,
-    "ast_hash": "4cef9ea60dfb4406d9a133c4df46a6bd",
-    "semantic_hash": "4cef9ea60dfb4406d9a133c4df46a6bd"
+    "mtime": 1798814429.8897831,
+    "seen": 1798814494.3587599,
+    "ast_hash": "166093bd7c57e202523eec64c5641df2",
+    "semantic_hash": ""
   },
   "resources/views/panel/addlink.blade.php": {
     "mtime": 1787858807.862903,
@@ -1212,10 +1212,10 @@
     "semantic_hash": "d8183bb452b529d983111e5e726ee243"
   },
   "resources/views/panel/dashboard.blade.php": {
-    "mtime": 1788091485.2822876,
-    "seen": 1794331079.5539918,
-    "ast_hash": "05e73e2f5682296b570dc64a5833158c",
-    "semantic_hash": "05e73e2f5682296b570dc64a5833158c"
+    "mtime": 1798814429.8897831,
+    "seen": 1798814494.3587599,
+    "ast_hash": "e83e32d0d7fddb6138d0666f4a371123",
+    "semantic_hash": ""
   },
   "resources/views/panel/filelist.blade.php": {
     "mtime": 1788197883.9811432,
@@ -1266,10 +1266,10 @@
     "semantic_hash": "73e4c234f0d1a96fbc22fc2740695c12"
   },
   "resources/views/panel/hidden-passwords.blade.php": {
-    "mtime": 1788286919.3359787,
-    "seen": 1794331079.5539918,
-    "ast_hash": "d68625b7d0c2117b29a1a37d9b0d2864",
-    "semantic_hash": "d68625b7d0c2117b29a1a37d9b0d2864"
+    "mtime": 1798814429.8857708,
+    "seen": 1798814494.3587599,
+    "ast_hash": "ddafedeb4c1e2e00f4e8bdca34be5b3d",
+    "semantic_hash": ""
   },
   "resources/views/panel/includes/designs/navbar-1.blade.php": {
     "mtime": 1747757797.151598,
@@ -1332,10 +1332,10 @@
     "semantic_hash": "5dbc2a43c0b2d1f184f805d60fce985e"
   },
   "resources/views/panel/passwords.blade.php": {
-    "mtime": 1788286901.682788,
-    "seen": 1794331079.5539918,
-    "ast_hash": "ebf343c752dc9a738174466dbb4ef0b7",
-    "semantic_hash": "ebf343c752dc9a738174466dbb4ef0b7"
+    "mtime": 1798814429.8877773,
+    "seen": 1798814494.3587599,
+    "ast_hash": "1266b482c4bbfb39b23b10e2febe2f61",
+    "semantic_hash": ""
   },
   "resources/views/panel/settings.blade.php": {
     "mtime": 1788091803.3552475,
@@ -1344,10 +1344,10 @@
     "semantic_hash": "4117ee93e82760d30dba52a4d29e08e7"
   },
   "resources/views/panel/shared-with-me.blade.php": {
-    "mtime": 1788091494.4560287,
-    "seen": 1794331079.5539918,
-    "ast_hash": "413f919cd4bca2046ab7024511004b73",
-    "semantic_hash": "413f919cd4bca2046ab7024511004b73"
+    "mtime": 1798814429.8897831,
+    "seen": 1798814494.3587599,
+    "ast_hash": "4c79f13261b6817ec4aef2be0a1863cb",
+    "semantic_hash": ""
   },
   "resources/views/panel/storage-cleaner.blade.php": {
     "mtime": 1786787091.3103533,
@@ -1416,10 +1416,10 @@
     "semantic_hash": "021a2741ef40346b166f6e71506bb476"
   },
   "resources/views/public/share_vault_view.blade.php": {
-    "mtime": 1788091565.983466,
-    "seen": 1794331079.5539918,
-    "ast_hash": "8e0e1b8406e1d7f8e3d7e8ece641395e",
-    "semantic_hash": "8e0e1b8406e1d7f8e3d7e8ece641395e"
+    "mtime": 1798814429.8917878,
+    "seen": 1798814494.3587599,
+    "ast_hash": "b7b6fa5967d694b7375f33127e8f308f",
+    "semantic_hash": ""
   },
   "resources/views/register.blade.php": {
     "mtime": 1787327037.0768614,
@@ -1542,9 +1542,9 @@
     "semantic_hash": "67d88e9d0760c3ba54c75dfd9551c1c5"
   },
   "DEVELOPER_HANDOVER_AND_CASE_STUDY.md": {
-    "mtime": 1798814020.8433197,
-    "seen": 1798814055.0742838,
-    "ast_hash": "3a8699f2484eec88218bd6fb5f66543d",
+    "mtime": 1798814429.8917878,
+    "seen": 1798814494.3587599,
+    "ast_hash": "dfce59c73d68bfe99b9865a606dd3996",
     "semantic_hash": ""
   },
   "ENCRYOPTOR.MD": {
@@ -2046,9 +2046,15 @@
     "semantic_hash": ""
   },
   "tests/Feature/FileEncryptorTest.php": {
-    "mtime": 1798813129.1966958,
-    "seen": 1798814055.0742838,
-    "ast_hash": "89d45c1092b0ab02ea95afbd33ec8fa3",
+    "mtime": 1798814484.8864167,
+    "seen": 1798814494.3587599,
+    "ast_hash": "8aed1d7954d6d70834a520e771fc1119",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/UpgradeFileEncryptionCommand.php": {
+    "mtime": 1798814429.928287,
+    "seen": 1798814494.3587599,
+    "ast_hash": "4185bbb3ebc25cfe0ad06765ac0e2a35",
     "semantic_hash": ""
   },
   "mcp-server/package-lock.json": {

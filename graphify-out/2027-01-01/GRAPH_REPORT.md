@@ -1,24 +1,24 @@
-# Graph Report - laravel  (2026-11-10)
+# Graph Report - laravel  (2027-01-01)
 
 ## Corpus Check
-- 273 files · ~286,736 words
+- 278 files · ~288,522 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 41 file(s) not represented in the graph (top: (none) 19, .xml 12, .properties 2)
 
 ## Summary
-- 2009 nodes · 3709 edges · 259 communities (80 shown, 179 thin omitted)
+- 2061 nodes · 3842 edges · 274 communities (76 shown, 198 thin omitted)
 - Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 293 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0d438e9b`
+- Built from commit: `3d8b7141`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Vendor Alpine.js Internals
 - KeyRotationService
-- Admin Console & Backups
+- Illuminate\Http\Request
 - Vendor jQuery Internals
 - REST API Docs & Storage Cleaner
 - File Management & Streaming Decrypt
@@ -28,25 +28,25 @@
 - User Model & Quotas
 - API Tester Console
 - WebsiteController Closures
-- Encrypted Eloquent Models
-- Illuminate\Http\Request
-- Cron & Scheduled Jobs
+- .decrypt
+- appShareUrl
+- CronController
 - Capacitor Dependencies
 - Vendor QR/Alpine Helpers
 - AuditLogController.php
 - Core Schema Migrations
 - gr
-- Illuminate\Http\JsonResponse
+- ApiShareController.php
 - Category Controller
-- Auth & API Token Middleware
+- Illuminate\Support\Facades\Auth
 - Frontend Dev Dependencies
 - Android Browser Launch
 - Link Thumbnails & Link API
 - Devices & Push Notifications
 - Android Biometric Lifecycle
-- Illuminate\Support\Facades\Auth
-- Share & Log Models
-- Mail Notifications Helper
+- Illuminate\Support\Str
+- Illuminate\Database\Eloquent\Model
+- .sendNotification
 - Todo Tasks API
 - Mobile app.js Bootstrap
 - ApiToken
@@ -63,10 +63,10 @@
 - TOTP Service & Reveal Auth
 - WebsiteController
 - Vendor Alpine Bindings
-- Controller
+- ApiTodoController
 - Password API
 - Todo Collections
-- File Encryptor Usage
+- .decryptFileToString
 - FileShare Model
 - Links
 - App Bootstrap
@@ -102,7 +102,7 @@
 - Architecture Axioms
 - Developer Gotchas
 - FileFusion MCP Server
-- Feature Tests
+- TestCase
 - Firebase JS Client
 - ee
 - Storage Quota Migration
@@ -117,11 +117,11 @@
 - Todo Cover Migration
 - Todo Datetime Migration
 - Vault Biometric Migration
-- KeyRotationService.php
+- .encrypt
 - Hidden Links View
 - Links List View
 - Trash View
-- PwaController.php
+- PwaController
 - Links Table Migration
 - Visitors Migration
 - Categories Migration
@@ -201,18 +201,30 @@
 - Developer Handover And Case Study.Md (2)
 - Robots
 - run
+- Password
+- Controller
+- FileModal
+- ApiCategoryController.php
+- CaptureLinkScreenshotJob.php
+- SearchesEncryptedColumns
+- SettingsController
+- ShareController
+- EncryptedSearchTest
+- .update
+- FileIcons.php
+- DatabaseSeeder.php
 
 ## God Nodes (most connected - your core abstractions)
-1. `User` - 85 edges
+1. `User` - 80 edges
 2. `AdminController` - 39 edges
 3. `Controller` - 36 edges
-4. `WebsiteController` - 29 edges
-5. `PasswordController` - 28 edges
-6. `FileController` - 27 edges
-7. `LinkController` - 26 edges
-8. `FileEncryptor` - 24 edges
-9. `TodoController` - 23 edges
-10. `Encryptor` - 22 edges
+4. `FileEncryptor` - 34 edges
+5. `WebsiteController` - 29 edges
+6. `PasswordController` - 28 edges
+7. `FileController` - 27 edges
+8. `LinkController` - 26 edges
+9. `FileModal` - 25 edges
+10. `CronController` - 23 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Master Encryption Key Rotation & Leak Recovery Manual` --semantically_similar_to--> `Zero-Downtime Master Key Rotation`  [INFERRED] [semantically similar]
@@ -243,15 +255,11 @@
 - **Cross-platform brand icon set** — art_logo_filefusion_logo, public_logo_filefusion_logo, public_assets_icons_icon_512x512_app_icon, android_app_src_main_res_drawable_splash_splash_screen, android_app_src_main_res_mipmap_xxxhdpi_ic_launcher_foreground_launcher_icon, android_app_src_main_res_drawable_xxxhdpi_ic_notification_notification_icon [INFERRED 0.95]
 - **FileFusion Logo Concept Set** — public_branding_logo_fusion_core, public_branding_logo_quantum_vault, public_branding_logo_infinity_node, public_branding_logo_horizontal, public_branding_favicon [INFERRED 0.95]
 
-## Communities (259 total, 179 thin omitted)
+## Communities (274 total, 198 thin omitted)
 
 ### Community 0 - "Vendor Alpine.js Internals"
 Cohesion: 0.04
 Nodes (50): Ae(), bi(), ci(), cn(), d(), ei(), en(), ge() (+42 more)
-
-### Community 2 - "Admin Console & Backups"
-Cohesion: 0.06
-Nodes (3): AdminController, BackupService, RemoteStorageService
 
 ### Community 3 - "Vendor jQuery Internals"
 Cohesion: 0.07
@@ -261,33 +269,21 @@ Nodes (32): fr(), ve(), Ye(), Ae(), B(), Be(), F(), fe() (+24 more)
 Cohesion: 0.06
 Nodes (40): Admin & System Health API, GET /api/v1/auth/me, Category & Tag Classification API, Envelope Encryption (AES-256-CBC), API Error Handling & Status Codes, File Management API, FileFusion REST API v1, Just-In-Time Password Reveal (+32 more)
 
-### Community 7 - "Password Vault Controller"
-Cohesion: 0.09
-Nodes (4): {closure#1}(), {closure#3}(), PasswordController, Password
-
 ### Community 9 - "User Model & Quotas"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (3): {closure#1}(), {closure#2}(), User
 
 ### Community 10 - "API Tester Console"
 Cohesion: 0.12
 Nodes (30): api-tester.html (FileFusion REST API Developer Console), AES-256-GCM Envelope Encryption on Upload, apiRequest(), Bearer API Token Authentication (ff_live_ tokens), connectApi(), copyText(), btnCreateLink click handler (POST /api/v1/links), deleteCategory() (+22 more)
 
-### Community 12 - "WebsiteController Closures"
-Cohesion: 0.07
-Nodes (4): {closure#19}(), {closure#22}(), {closure#24}(), {closure#7}()
+### Community 13 - ".decrypt"
+Cohesion: 0.12
+Nodes (17): {closure#11}(), {closure#13}(), {closure#19}(), {closure#7}(), {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}() (+9 more)
 
-### Community 13 - "Encrypted Eloquent Models"
-Cohesion: 0.07
-Nodes (34): {closure#2}(), {closure#1}(), {closure#1}(), {closure#1}(), {closure#3}(), {closure#1}(), {closure#11}(), {closure#13}() (+26 more)
-
-### Community 14 - "Illuminate\Http\Request"
-Cohesion: 0.13
-Nodes (5): appShareUrl(), {closure#1}(), SettingsController, ShareController, UniversalShareController
-
-### Community 15 - "Cron & Scheduled Jobs"
-Cohesion: 0.16
-Nodes (6): CronController, {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}()
+### Community 15 - "CronController"
+Cohesion: 0.09
+Nodes (8): CronController, BackupService, RemoteStorageService, {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}()
 
 ### Community 16 - "Capacitor Dependencies"
 Cohesion: 0.12
@@ -305,17 +301,9 @@ Nodes (12): {closure#1}(), {closure#2}(), {closure#3}(), {closure#1}(), {closure
 Cohesion: 0.10
 Nodes (30): A(), ct(), dr(), dt(), E(), er(), Et(), gr() (+22 more)
 
-### Community 21 - "Illuminate\Http\JsonResponse"
-Cohesion: 0.13
-Nodes (4): ApiAdminController, ApiCategoryController, ApiShareController, ApiTokenWebController
-
-### Community 22 - "Category Controller"
-Cohesion: 0.11
-Nodes (3): CategoryController, Category, DatabaseSeeder
-
-### Community 23 - "Auth & API Token Middleware"
-Cohesion: 0.08
-Nodes (4): Auth, AuthenticateApiToken, SuperAdminMiddleware, FileIcons
+### Community 23 - "Illuminate\Support\Facades\Auth"
+Cohesion: 0.22
+Nodes (3): Auth, AuthenticateApiToken, SuperAdminMiddleware
 
 ### Community 24 - "Frontend Dev Dependencies"
 Cohesion: 0.12
@@ -325,12 +313,8 @@ Nodes (17): devDependencies, autoprefixer@^10.4.21, axios@^1.8.2, concurrently@^
 Cohesion: 0.17
 Nodes (7): Runnable, Object, Object, Object, Object, Object, Object
 
-### Community 26 - "Link Thumbnails & Link API"
-Cohesion: 0.21
-Nodes (3): ThumbnailHelper, ApiLinkController, {closure#1}()
-
 ### Community 27 - "Devices & Push Notifications"
-Cohesion: 0.20
+Cohesion: 0.19
 Nodes (3): DeviceController, UserDevice, PushNotificationService
 
 ### Community 28 - "Android Biometric Lifecycle"
@@ -342,8 +326,8 @@ Cohesion: 0.18
 Nodes (10): @capacitor/core@^8.5.0, @capacitor/core, detectDeviceName(), getAppUrl(), getDeviceUuid(), getSwUrl(), handleAndroidShareIntent(), NotificationTemplates (+2 more)
 
 ### Community 39 - "Audit Logger"
-Cohesion: 0.21
-Nodes (3): ActivityLog, AuditLogger, SecurityAlertService
+Cohesion: 0.13
+Nodes (5): ForgotPasswordController, ResetPasswordController, ActivityLog, AuditLogger, SecurityAlertService
 
 ### Community 40 - "Feature Migrations (API/Devices)"
 Cohesion: 0.14
@@ -365,14 +349,6 @@ Nodes (19): bin, filefusion-mcp-server, dependencies, @modelcontextprotocol/sdk@
 Cohesion: 0.18
 Nodes (12): Bn(), Gi(), ke(), Ln(), Oe(), R(), Re(), _t() (+4 more)
 
-### Community 52 - "Controller"
-Cohesion: 0.17
-Nodes (4): ApiAuthController, ApiTodoController, Controller, ResetPasswordController
-
-### Community 57 - "Links"
-Cohesion: 0.15
-Nodes (3): CaptureLinkScreenshotJob, ProcessLinkSyncJob, Links
-
 ### Community 58 - "App Bootstrap"
 Cohesion: 0.24
 Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
@@ -390,7 +366,7 @@ Cohesion: 0.24
 Nodes (10): B(), Ce(), fe(), Fn(), jn(), k(), $n(), xt() (+2 more)
 
 ### Community 62 - "Illuminate\Console\Command"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (5): EncryptDatabase, EncryptDbCategoriesAndLinksCommand, EncryptDbFileNamesCommand, EncryptLegacyFilesCommand, RotateEncryptionKeysCommand
 
 ### Community 65 - "Composer Metadata"
@@ -421,9 +397,9 @@ Nodes (11): config/field-encryption.php, Global Eloquent Event Field Encryption 
 Cohesion: 0.29
 Nodes (7): Android Splash Screen, Android Notification Icon, Android Adaptive Launcher Icon Foreground, FileFusion Brand Identity, FileFusion Logo (art source), PWA App Icon 512x512, FileFusion Logo (public web)
 
-### Community 76 - "Global Helper Functions"
-Cohesion: 0.15
-Nodes (3): BytetoSize(), getInitials(), isFileEditable()
+### Community 78 - "Encryptor"
+Cohesion: 0.22
+Nodes (3): Encryptor, {closure#1}(), {closure#2}()
 
 ### Community 79 - "Composer Config"
 Cohesion: 0.29
@@ -465,6 +441,10 @@ Nodes (5): App\Helpers\Encryptor, Zero-Downtime Master Key Rotation, Storage Quo
 Cohesion: 0.29
 Nodes (6): 1. Get a token, 2. Install, 3. Connect your agent, FileFusion MCP Server, Security notes, Tools
 
+### Community 91 - "TestCase"
+Cohesion: 0.15
+Nodes (4): ChunkedUploadTest, CronAccessTest, ExampleTest, TestCase
+
 ### Community 92 - "Firebase JS Client"
 Cohesion: 0.33
 Nodes (4): firebase@^12.18.0, firebase, analytics, app
@@ -472,6 +452,10 @@ Nodes (4): firebase@^12.18.0, firebase, analytics, app
 ### Community 93 - "ee"
 Cohesion: 0.29
 Nodes (7): br(), Gn(), Un(), wr(), y(), yr(), ee()
+
+### Community 107 - ".encrypt"
+Cohesion: 0.16
+Nodes (13): {closure#1}(), {closure#3}(), {closure#8}(), {closure#1}(), {closure#10}(), {closure#11}(), {closure#12}(), {closure#2}() (+5 more)
 
 ### Community 108 - "Hidden Links View"
 Cohesion: 0.40
@@ -565,6 +549,18 @@ Nodes (3): Default Thumbnail (network router photo), Category Thumbnail (ocean w
 Cohesion: 0.50
 Nodes (4): fail(), ok(), run(), tool()
 
+### Community 259 - "Password"
+Cohesion: 0.18
+Nodes (3): {closure#1}(), {closure#3}(), Password
+
+### Community 261 - "Controller"
+Cohesion: 0.21
+Nodes (4): ApiAdminController, {closure#2}(), ApiAuthController, Controller
+
+### Community 262 - "FileModal"
+Cohesion: 0.20
+Nodes (3): {closure#1}(), {closure#2}(), FileModal
+
 ## Ambiguous Edges - Review These
 - `public/Browsershot Thumbnail Directory` → `Link & Bookmark API`  [AMBIGUOUS]
   api_documentation/API_DOCUMENTATION.md · relation: conceptually_related_to
@@ -574,23 +570,23 @@ Nodes (4): fail(), ok(), run(), tool()
   Manuals/MASTER_ENCRYPTION_KEY_ROTATION_MANUAL.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **150 isolated node(s):** `layout.frontend`, `navbar`, `footer`, `layout.frontend`, `layout.frontend` (+145 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 751 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **179 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **150 isolated node(s):** `panel.ajax.hidden_links_card_load`, `layout.backend`, `panel.includes.links-import-export-modals`, `panel.includes.mode_switcher`, `panel.ajax.links_card_load` (+145 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 763 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **198 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `User Model & Quotas` to `Admin Console & Backups`, `Todos & Crypto-Shred`, `WebsiteController Closures`, `AuditLogController.php`, `Category Controller`, `Illuminate\Support\Facades\Auth`, `Share & Log Models`, `Mail Notifications Helper`, `TodoController Closures`, `AdminController Closures`, `ApiToken`, `Two-Factor Login Flow`, `ShareController Closures`, `Audit Logger`, `Welcome Mail`, `FileEncryptor & Backup Closures`, `TOTP Service & Reveal Auth`, `File Encryptor Usage`, `Landing & Security Alerts`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **What connects `layout.frontend`, `navbar`, `footer` to the rest of the system?**
+- **Why does `User` connect `User Model & Quotas` to `Landing & Security Alerts`, `TodoController Closures`, `Illuminate\Http\Request`, `ApiToken`, `Controller`, `Two-Factor Login Flow`, `Audit Logger`, `Todos & Crypto-Shred`, `Illuminate\Support\Facades\Log`, `Welcome Mail`, `DatabaseSeeder.php`, `TOTP Service & Reveal Auth`, `AuditLogController.php`, `ApiShareController.php`, `Todo Collections`, `Illuminate\Support\Str`, `.sendNotification`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **What connects `panel.ajax.hidden_links_card_load`, `layout.backend`, `panel.includes.links-import-export-modals` to the rest of the system?**
   _150 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Vendor Alpine.js Internals` be split into smaller, more focused modules?**
   _Cohesion score 0.04421052631578947 - nodes in this community are weakly interconnected._
-- **Why does `Encryptor` connect `Encryptor` to `TodoController Closures`, `AppServiceProvider.php`, `Password Vault Controller`, `KeyRotationService.php`, `WebsiteController Closures`, `Encrypted Eloquent Models`, `LinkController Closures`, `File Encryptor Usage`, `Links`, `Illuminate\Support\Facades\Auth`, `Illuminate\Console\Command`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
-- **Should `Admin Console & Backups` be split into smaller, more focused modules?**
-  _Cohesion score 0.0601404741000878 - nodes in this community are weakly interconnected._
+- **Why does `Encryptor` connect `Encryptor` to `TodoController Closures`, `Password`, `AppServiceProvider.php`, `CaptureLinkScreenshotJob.php`, `Illuminate\Support\Facades\Log`, `.encrypt`, `.decrypt`, `LinkController Closures`, `Illuminate\Support\Str`, `Illuminate\Console\Command`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Should `Illuminate\Http\Request` be split into smaller, more focused modules?**
+  _Cohesion score 0.1265597147950089 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
