@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TodoTask extends Model
 {
-    use HasFactory;
+    use \App\Models\Concerns\HasSyncUuid, HasFactory;
 
     protected $table = 'todo_tasks';
 

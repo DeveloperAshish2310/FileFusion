@@ -1,0 +1,62 @@
+name: filefusion_mobile
+description: "FileFusion for Android, with offline use and sync."
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.1
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite_sqlcipher: ^3.4.1
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  flutter_secure_storage: ^11.2.0
+  dio: ^5.12.0
+  connectivity_plus: ^7.3.2
+  workmanager: ^0.10.10
+  local_auth: ^3.0.2
+  file_picker: ^13.6.0
+  image_picker: ^1.2.3
+  share_plus: ^13.3.1
+  open_filex: ^5.0.0
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+  url_launcher: ^6.3.2
+  cached_network_image: ^3.4.1
+  uuid: ^4.7.0
+  photo_view: ^0.15.0
+  package_info_plus: ^10.2.2
+  lucide_icons_flutter: ^4.0.5
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.0+3
+flutter:
+  default-flavor: live
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-400.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-600.ttf
+          weight: 600
+        - asset: assets/fonts/Outfit-700.ttf
+          weight: 700
+        - asset: assets/fonts/Outfit-800.ttf
+          weight: 800

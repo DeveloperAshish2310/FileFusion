@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zero-Knowledge Secret Vault — FileFusion</title>
+    <title>Encrypted Secret Vault — FileFusion</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -124,7 +124,7 @@
         <div class="icon-wrap">
             <i data-lucide="shield-alert" style="width: 32px; height: 32px;"></i>
         </div>
-        <h1>Zero-Knowledge Encrypted Secret</h1>
+        <h1>Encrypted Secret</h1>
         <p>A secure password credential was shared with you. Decryption happens on-demand.</p>
 
         @if ($share->burn_after_reading)

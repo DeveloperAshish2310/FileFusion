@@ -148,7 +148,7 @@ curl -X GET "http://127.0.0.1:8000/api/v1/files?q=invoice&type=pdf" \
 ---
 
 ### 5.2 Upload & Encrypt File
-Upload a file. The server automatically generates an envelope-encrypted AES-256-CBC cipher and stores it securely.
+Upload a file. The server automatically generates an envelope-encrypted AES-256-GCM cipher and stores it securely.
 
 - **Endpoint**: `POST /api/v1/files/upload`
 - **Required Scope**: `files:write`
@@ -690,9 +690,9 @@ You can connect FileFusion directly to **Cursor**, **Claude Desktop**, or **Anti
   "mcpServers": {
     "filefusion": {
       "command": "node",
-      "args": ["/path/to/filefusion-mcp-server/index.js"],
+      "args": ["/path/to/laravel/mcp-server/index.js"],
       "env": {
-        "FILEFUSION_BASE_URL": "http://127.0.0.1:8000/api/v1",
+        "FILEFUSION_URL": "http://127.0.0.1:8000",
         "FILEFUSION_API_TOKEN": "YOUR_PERSONAL_ACCESS_TOKEN"
       }
     }

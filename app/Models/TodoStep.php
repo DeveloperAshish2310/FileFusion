@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TodoStep extends Model
 {
-    use HasFactory;
+    use \App\Models\Concerns\HasSyncUuid, HasFactory;
 
     protected $table = 'todo_steps';
 

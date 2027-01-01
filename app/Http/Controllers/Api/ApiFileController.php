@@ -134,7 +134,7 @@ class ApiFileController extends Controller
         ]);
 
         // Update user's used storage counter
-        $user->increment('storage_used', $fileSize);
+        $user->addStorageUsage($fileSize);
 
         $encId = encrypt($fileRecord->id);
 
@@ -296,6 +296,9 @@ class ApiFileController extends Controller
     {
         if (is_numeric($id)) {
             return (int) $id;
+        }
+        if (Str::isUuid($id)) {
+            return (int) FileModal::where('user_id', Auth::id())->where('uuid', $id)->value('id');
         }
 
         try {

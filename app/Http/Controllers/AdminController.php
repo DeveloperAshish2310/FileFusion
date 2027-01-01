@@ -42,6 +42,36 @@ class AdminController extends Controller
     }
 
     /**
+     * Sends a message to the phones and browsers of one user, or of everyone.
+     */
+    public function sendNotification(Request $request)
+    {
+        $data = $request->validate([
+            'to' => 'required|in:all,user',
+            'email' => 'required_if:to,user|nullable|email|exists:users,email',
+            'title' => 'required|string|max:100',
+            'body' => 'required|string|max:500',
+        ]);
+
+        set_time_limit(300);
+        $payload = ['title' => $data['title'], 'body' => $data['body'], 'tag' => 'message-' . now()->getTimestampMs(), 'data' => ['type' => 'message']];
+        $users = $sent = $devices = 0;
+        foreach (User::when($data['to'] === 'user', fn ($q) => $q->where('email', $data['email']))->lazyById() as $user) {
+            if (!$user->isActive()) {
+                continue;
+            }
+            $result = \App\Services\PushNotificationService::sendToUser($user->id, $payload);
+            $users++;
+            $sent += $result['sent'];
+            $devices += $result['total'];
+        }
+        $summary = "Sent to {$users} " . Str::plural('user', $users) . ". It reached {$sent} of {$devices} phones and browsers.";
+        \App\Services\AuditLogger::admin('notification.sent', "{$summary} Title: {$data['title']}", 'success');
+
+        return back()->with('success', $summary);
+    }
+
+    /**
      * Dedicated Notification Testing Center for Mobile App & Browser Notifications.
      */
     public function notificationsTester()
@@ -506,6 +536,8 @@ class AdminController extends Controller
         FileShare::where('user_id', $user->id)->orWhere('recipient_user_id', $user->id)->delete();
 
         // 4. Delete user record
+        \App\Models\UserDevice::where('user_id', $user->id)->delete();
+        rescue(fn () => \App\Models\UserNotification::where('user_id', $user->id)->delete(), null, false);
         $user->delete();
 
         Log::warning("User permanently deleted by Super Admin", [
@@ -696,7 +728,7 @@ class AdminController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
+                $q->whereContains($search, ['name'])
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('email', 'like', "%{$search}%")
                         ->orWhere('name', 'like', "%{$search}%");
@@ -710,13 +742,7 @@ class AdminController extends Controller
             elseif ($type === 'video') $query->where('type', 'like', 'video/%');
             elseif ($type === 'audio') $query->where('type', 'like', 'audio/%');
             elseif ($type === 'pdf') $query->where('type', 'application/pdf');
-            elseif ($type === 'code') $query->where(function ($q) {
-                $q->where('name', 'like', '%.php')
-                  ->orWhere('name', 'like', '%.js')
-                  ->orWhere('name', 'like', '%.css')
-                  ->orWhere('name', 'like', '%.html')
-                  ->orWhere('name', 'like', '%.json');
-            });
+            elseif ($type === 'code') $query->whereEndsWith(['.php', '.js', '.css', '.html', '.json'], ['name']);
         }
 
         $files = $query->latest()->paginate(25)->withQueryString();

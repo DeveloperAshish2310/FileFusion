@@ -162,6 +162,10 @@
                                 Passive Mode
                             </label>
                         </div>
+                        <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; color: var(--ff-text);">
+                            <input type="checkbox" name="ftp_ssl_allow_untrusted" id="ftp_ssl_allow_untrusted" value="1" {{ ($remoteConfigs['ftp']['ssl_allow_untrusted'] ?? false) ? 'checked' : '' }} style="width: 14px; height: 14px; accent-color: #6366f1;">
+                            Allow a self-signed FTPS certificate (less secure)
+                        </label>
 
                         <button type="button" id="btn-test-ftp" class="ff-btn" style="margin-top: 6px; font-size: 12.5px; font-weight: 700; width: 100%; justify-content: center;">
                             <span>🧪</span> Test FTP Connection
@@ -583,6 +587,7 @@
                         password: document.getElementById('ftp_password')?.value || '',
                         path: document.getElementById('ftp_path')?.value || '/backups/',
                         ssl: document.getElementById('ftp_ssl')?.checked ? 1 : 0,
+                        ssl_allow_untrusted: document.getElementById('ftp_ssl_allow_untrusted')?.checked ? 1 : 0,
                         passive: document.getElementById('ftp_passive')?.checked ? 1 : 0,
                     })
                 })

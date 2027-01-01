@@ -14,21 +14,39 @@ use Illuminate\Support\Facades\Storage;
 
 class CronController extends Controller
 {
+    /** Request attribute marking calls made by our own CLI. HTTP clients cannot set attributes. */
+    private const INTERNAL = 'cron.internal';
+
     /**
-     * Verify CRON security token if configured in environment.
+     * Build the request that CLI commands use to call these jobs without a key.
+     */
+    public static function internalRequest(): Request
+    {
+        $request = new Request();
+        $request->attributes->set(self::INTERNAL, true);
+
+        return $request;
+    }
+
+    /**
+     * Allow our own CLI, or HTTP callers that present CRON_SECRET. Without a secret, HTTP is refused.
      */
     protected function verifyCronToken(Request $request): bool
     {
-        $expectedSecret = env('CRON_SECRET', env('CRON_KEY'));
+        if ($request->attributes->get(self::INTERNAL) === true) {
+            return true;
+        }
+
+        $expectedSecret = config('app.cron_secret');
         if (empty($expectedSecret)) {
-            return true; // Open if secret is not set in dev
+            return false;
         }
 
         $providedSecret = $request->query('key')
             ?: $request->header('X-Cron-Key')
             ?: $request->bearerToken();
 
-        return hash_equals((string) $expectedSecret, (string) $providedSecret);
+        return is_string($providedSecret) && hash_equals((string) $expectedSecret, $providedSecret);
     }
 
     /**
@@ -252,12 +270,15 @@ class CronController extends Controller
         $notifiedCount = 0;
 
         // A. Reminders triggered at or before now
+        // Guard against infinite spam: only dispatch if NOT already notified for this scheduled reminder,
+        // and ignore stale reminders older than 24 hours.
         $reminderTasks = TodoTask::where('is_completed', false)
             ->whereNotNull('remind_at')
             ->where('remind_at', '<=', $now)
-            ->where(function ($q) use ($now) {
-                $q->whereNull('last_notified_at')
-                  ->orWhere('last_notified_at', '<', $now->copy()->subMinutes(15));
+            ->where('remind_at', '>=', $now->copy()->subHours(24))
+            ->where(function ($q) {
+                $q->where('is_notified', false)
+                  ->orWhereNull('last_notified_at');
             })
             ->with(['collection', 'user'])
             ->limit(50)
@@ -265,7 +286,7 @@ class CronController extends Controller
 
         foreach ($reminderTasks as $task) {
             $collectionName = $task->collection ? $task->collection->name : 'General Tasks';
-            $timeText = $task->remind_at->format('g:i A');
+            $timeText = $task->remind_at ? $task->remind_at->format('g:i A') : '';
 
             $title = "⏰ Task Reminder: {$task->title}";
             $body = "Scheduled for {$timeText} in {$collectionName}.";
@@ -281,6 +302,8 @@ class CronController extends Controller
                     'body' => $body,
                     'url' => $url,
                     'tag' => 'todo-reminder-' . $task->id,
+                    'channelId' => 'filefusion_high_priority_v2',
+                    'skipApp' => true, // the app sets its own reminders
                     'data' => [
                         'type' => 'todo_reminder',
                         'task_id' => $task->id,
@@ -288,6 +311,7 @@ class CronController extends Controller
                     ],
                 ]);
 
+                // Mark as notified so it never spams again for this reminder
                 $task->update([
                     'last_notified_at' => $now,
                     'is_notified' => true,
@@ -299,14 +323,15 @@ class CronController extends Controller
             }
         }
 
-        // B. Approaching Deadlines: due within the next 15 minutes OR currently overdue
+        // B. Approaching Deadlines: due within the next 30 minutes OR recently overdue (within past 12h)
+        // Never spam every hour: at most once every 24 hours, and prioritize active tasks over ancient overdue ones.
         $deadlineTasks = TodoTask::where('is_completed', false)
             ->whereNotNull('due_date')
-            ->where('due_date', '<=', $now->copy()->addMinutes(15))
+            ->where('due_date', '<=', $now->copy()->addMinutes(30))
+            ->where('due_date', '>=', $now->copy()->subHours(12))
             ->where(function ($q) use ($now) {
-                $q->where('is_notified', false)
-                  ->orWhereNull('last_notified_at')
-                  ->orWhere('last_notified_at', '<', $now->copy()->subHours(1));
+                $q->whereNull('last_notified_at')
+                  ->orWhere('last_notified_at', '<', $now->copy()->subHours(24));
             })
             ->with(['collection', 'user'])
             ->limit(50)
@@ -336,6 +361,8 @@ class CronController extends Controller
                     'body' => $body,
                     'url' => $url,
                     'tag' => 'todo-deadline-' . $task->id,
+                    'channelId' => 'filefusion_high_priority_v2',
+                    'skipApp' => true, // the app sets its own reminders
                     'data' => [
                         'type' => 'todo_deadline',
                         'task_id' => $task->id,
@@ -414,11 +441,22 @@ class CronController extends Controller
                 return 0;
             }
 
+            // In CLI console/cron mode, process up to 50 jobs within a 50s window per minute.
+            // In HTTP web mode, process up to 20 jobs within a 25s window to avoid web gateway timeouts.
+            $isCli = app()->runningInConsole();
+            $maxJobs = $isCli ? 50 : 20;
+            $maxTime = $isCli ? 50 : 25;
+            $timeout = $isCli ? 60 : 30;
+
+            if (!$isCli) {
+                @set_time_limit(60);
+            }
+
             \Illuminate\Support\Facades\Artisan::call('queue:work', [
                 '--stop-when-empty' => true,
-                '--max-jobs' => 3,
-                '--max-time' => 10,
-                '--timeout' => 12,
+                '--max-jobs' => $maxJobs,
+                '--max-time' => $maxTime,
+                '--timeout' => $timeout,
             ]);
 
             $jobsCountAfter = \Illuminate\Support\Facades\DB::table('jobs')->count();

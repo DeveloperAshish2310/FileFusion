@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\UserDevice;
 use App\Models\User;
+use App\Models\UserNotification;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
@@ -38,12 +39,29 @@ class PushNotificationService
     }
 
     /**
-     * Dispatch notification to all active devices of a user
+     * Same as sendToUser, but after the response, so nobody waits for Google.
+     */
+    public static function sendLater(int $userId, array $payload): void
+    {
+        defer(function () use ($userId, $payload) {
+            try {
+                self::sendToUser($userId, $payload);
+            } catch (\Throwable $e) {
+                Log::warning('[PushNotificationService] Could not send: ' . $e->getMessage());
+            }
+        }, always: true);
+    }
+
+    /**
+     * Saves it for the notifications page and sends it to all active devices of a user
      */
     public static function sendToUser(int $userId, array $payload): array
     {
+        UserNotification::record($userId, $payload);
+
         $devices = UserDevice::where('user_id', $userId)
             ->where('is_active', true)
+            ->when($payload['skipApp'] ?? false, fn ($q) => $q->where('platform', '!=', UserDevice::APP))
             ->get();
 
         $results = [
@@ -161,7 +179,6 @@ class PushNotificationService
             ];
 
             $clientOptions = [
-                'verify' => false,
                 'timeout' => 15,
             ];
 
@@ -288,12 +305,17 @@ class PushNotificationService
                 ]
             ];
 
+            if ($device->platform === UserDevice::APP) {
+                // Without this a tap opens the app. A web address here would make the tap do nothing.
+                unset($message['android']['notification']['click_action']);
+                $message['android']['notification']['tag'] = (string) $payload['tag'];
+            }
+
             if (!empty($payload['data']) && is_array($payload['data'])) {
                 $message['data'] = array_map('strval', $payload['data']);
             }
 
-            $response = Http::withoutVerifying()
-                ->withToken($accessToken)
+            $response = Http::withToken($accessToken)
                 ->post($endpoint, ['message' => $message]);
 
             if ($response->successful()) {
@@ -304,6 +326,11 @@ class PushNotificationService
                     'device_name' => $device->device_name,
                     'mode' => 'fcm_v1'
                 ];
+            }
+
+            // The app was removed from that phone
+            if ($response->status() === 404 && str_contains($response->body(), 'UNREGISTERED')) {
+                $device->update(['is_active' => false]);
             }
 
             return [
@@ -331,7 +358,7 @@ class PushNotificationService
         try {
             $channelId = (string) ($payload['channelId'] ?? 'filefusion_default_channel');
 
-            $response = Http::withoutVerifying()->withHeaders([
+            $response = Http::withHeaders([
                 'Authorization' => 'key=' . $fcmServerKey,
                 'Content-Type'  => 'application/json',
             ])->post('https://fcm.googleapis.com/fcm/send', [
@@ -405,7 +432,7 @@ class PushNotificationService
             openssl_sign($signingInput, $signature, $privateKey, OPENSSL_ALGO_SHA256);
             $jwt = $signingInput . '.' . rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
 
-            $res = Http::withoutVerifying()->asForm()->post($sa['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
+            $res = Http::asForm()->post($sa['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $jwt,
             ]);

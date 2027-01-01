@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>An enterprise-grade, privacy-first personal cloud workspace, digital asset manager, task workspace, zero-knowledge encrypted credential vault, native Android mobile app, and cross-platform push notification engine built with modern Laravel & rich UX aesthetics.</strong>
+  <strong>An enterprise-grade, privacy-first personal cloud workspace, digital asset manager, task workspace, encrypted credential vault, native Android mobile app, and cross-platform push notification engine built with modern Laravel & rich UX aesthetics.</strong>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Android-Capacitor_8-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android Capacitor" />
   <img src="https://img.shields.io/badge/Web_Push-VAPID_RFC_8292-6366f1?style=for-the-badge&logo=pwa&logoColor=white" alt="VAPID WebPush" />
   <img src="https://img.shields.io/badge/FCM-HTTP_v1-FFA611?style=for-the-badge&logo=firebase&logoColor=white" alt="FCM HTTP v1" />
-  <img src="https://img.shields.io/badge/Encryption-AES--256--CBC-blue?style=for-the-badge&logo=auth0&logoColor=white" alt="AES-256-CBC" />
+  <img src="https://img.shields.io/badge/Encryption-AES--256-blue?style=for-the-badge&logo=auth0&logoColor=white" alt="AES-256" />
   <img src="https://img.shields.io/badge/2FA-TOTP%20%26%20Email%20OTP-success?style=for-the-badge&logo=google-authenticator&logoColor=white" alt="2FA" />
   <img src="https://img.shields.io/badge/REST_API-v1_Ready-blueviolet?style=for-the-badge&logo=postman&logoColor=white" alt="REST API" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License MIT" />
@@ -140,7 +140,7 @@ Designed for speed, reliability, and security, FileFusion provides instant globa
   1. **Database Only**: Complete SQL snapshot.
   2. **Files & Database**: Full user uploads directory combined with SQL database dump.
   3. **Full System Codebase**: Complete application backup including controllers, models, views, configurations, and uploads.
-* **Zero-Knowledge Encryption**: Automatic password-protected AES-256 encrypted payload packaging.
+* **Encrypted Packaging**: Automatic password-protected AES-256 encrypted payload packaging.
 * **Remote Offsite Backups**: Automated offsite transfer via SFTP / FTP storage.
 
 ### 🎨 Design Engine & Theming
@@ -165,7 +165,7 @@ Designed for speed, reliability, and security, FileFusion provides instant globa
 | **Frontend** | Blade Templates, ES6+ JavaScript, Vanilla CSS Design System, Vite |
 | **Database** | MySQL 8.0+ / MariaDB / PostgreSQL / SQLite |
 | **Icons & UI** | Lucide Icons, Custom Inline SVGs, Google Fonts (Outfit & Inter) |
-| **Security & Crypto** | OpenSSL AES-256-CBC, PragmaRX Google2FA, Argon2id / Bcrypt |
+| **Security & Crypto** | OpenSSL AES-256-GCM (files) and AES-256-CBC with HMAC (database fields), PragmaRX Google2FA, Argon2id / Bcrypt |
 | **Archival & Media** | PHP ZipArchive, Intervention Image, FFMpeg (optional) |
 
 ---
@@ -289,11 +289,11 @@ Each cron task can also be triggered independently via external cron monitors (e
 | 🩺 **Diagnostic Health Check** | `GET /cron/status` | Returns system health status, push service configuration, and all endpoint URLs. |
 
 ### 🔐 Securing the Cron Endpoints
-To restrict cron execution in production, set `CRON_SECRET` in your `.env`:
+The HTTP endpoints that run jobs answer `403` until `CRON_SECRET` is set in your `.env`. The CLI options (A and B) do not need it:
 ```env
 CRON_SECRET=your_super_secret_cron_token_here
 ```
-When configured, pass the token as a query parameter or header:
+If you use `php artisan config:cache`, run it again after changing the secret. Pass the token as a query parameter or header:
 ```bash
 curl -X GET "https://your-domain.com/cron/master?key=your_super_secret_cron_token_here"
 # Or with header:
@@ -388,7 +388,7 @@ laravel/
 
 ## 🔒 Security Practices
 
-* **Zero-Knowledge Field Storage**: Plaintext passwords and secret tokens are never written to disk or logs unencrypted.
+* **Encrypted Field Storage**: The server holds the encryption keys. Plaintext passwords and secret tokens are never written to disk or logs unencrypted.
 * **Rate Limiting**: Critical endpoints (login, 2FA verify, password reveal, search queries, API calls) are protected with Laravel throttle middleware.
 * **Auditability**: Every security-sensitive action creates an immutable event in the `activity_logs` table.
 * **Anti-Enumeration (Anti-IDOR)**: Resource IDs are tamper-proof Laravel-encrypted strings.

@@ -25,6 +25,7 @@ class RemoteStorageService
                 'password' => LandingPageSetting::get('backup_ftp_password', ''),
                 'path' => LandingPageSetting::get('backup_ftp_path', '/backups/'),
                 'ssl' => LandingPageSetting::get('backup_ftp_ssl', '0') == '1',
+                'ssl_allow_untrusted' => LandingPageSetting::get('backup_ftp_ssl_allow_untrusted', '0') == '1',
                 'passive' => LandingPageSetting::get('backup_ftp_passive', '1') == '1',
             ],
 
@@ -58,6 +59,7 @@ class RemoteStorageService
         }
         LandingPageSetting::set('backup_ftp_path', (string) ($data['ftp_path'] ?? '/backups/'), 'backup');
         LandingPageSetting::set('backup_ftp_ssl', !empty($data['ftp_ssl']) ? '1' : '0', 'backup');
+        LandingPageSetting::set('backup_ftp_ssl_allow_untrusted', !empty($data['ftp_ssl_allow_untrusted']) ? '1' : '0', 'backup');
         LandingPageSetting::set('backup_ftp_passive', !empty($data['ftp_passive']) ? '1' : '0', 'backup');
 
         // SFTP
@@ -85,6 +87,7 @@ class RemoteStorageService
         $password = $config['password'] ?? '';
         $path = '/' . trim($config['path'] ?? '/', '/');
         $ssl = !empty($config['ssl']);
+        $allowUntrusted = !empty($config['ssl_allow_untrusted']);
         $passive = !empty($config['passive']);
 
         if (empty($host) || empty($username)) {
@@ -105,8 +108,8 @@ class RemoteStorageService
 
         if ($ssl) {
             curl_setopt($ch, CURLOPT_USE_SSL, CURLUSESSL_ALL);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, !$allowUntrusted);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $allowUntrusted ? 0 : 2);
         }
         if ($passive) {
             curl_setopt($ch, CURLOPT_FTP_USE_EPSV, 1);
@@ -192,6 +195,7 @@ class RemoteStorageService
         $password = $cfg['password'] ?? '';
         $remoteDir = '/' . trim($cfg['path'] ?? '/', '/');
         $ssl = !empty($cfg['ssl']);
+        $allowUntrusted = !empty($cfg['ssl_allow_untrusted']);
         $passive = !empty($cfg['passive']);
 
         if (empty($host) || empty($username)) {
@@ -214,8 +218,8 @@ class RemoteStorageService
 
         if ($ssl) {
             curl_setopt($ch, CURLOPT_USE_SSL, CURLUSESSL_ALL);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, !$allowUntrusted);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $allowUntrusted ? 0 : 2);
         }
         if ($passive) {
             curl_setopt($ch, CURLOPT_FTP_USE_EPSV, 1);

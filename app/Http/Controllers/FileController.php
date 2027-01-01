@@ -51,6 +51,20 @@ class FileController extends Controller
                 'content_type' => $request->header('Content-Type'),
             ]);
 
+            // Sent by the mobile app: a repeated upload of a finished file is not stored twice
+            $uuid = $request->input('uuid');
+            if ($uuid !== null) {
+                if (!Str::isUuid($uuid)) {
+                    return response()->json(['ok' => 0, 'info' => 'Invalid file identifier.', 'code' => 400]);
+                }
+                $existing = FileModal::withTrashed()->where('uuid', $uuid)->first();
+                if ($existing) {
+                    return $existing->user_id === Auth::id()
+                        ? response()->json(['ok' => 1, 'info' => 'Already uploaded', 'code' => 200])
+                        : response()->json(['ok' => 0, 'info' => 'Invalid file identifier.', 'code' => 400]);
+                }
+            }
+
             if (!$request->hasFile('file')) {
                 $chunkData = $request->getContent();
 
@@ -114,7 +128,21 @@ class FileController extends Controller
             $tempFileFullPath = Storage::disk($disk)->path($tempFilePath);
             $mode = ($chunk == 0) ? 'wb' : 'ab';
 
+            // With an offset, a chunk that arrives twice replaces itself instead of being added again
+            $offset = $request->input('offset');
+            if ($offset !== null && $chunk != 0) {
+                clearstatcache(true, $tempFileFullPath);
+                if (!is_file($tempFileFullPath) || filesize($tempFileFullPath) < (int) $offset) {
+                    return response()->json(['ok' => 0, 'info' => 'Upload must restart.', 'code' => 409]);
+                }
+                $mode = 'r+b';
+            }
+
             if ($handle = fopen($tempFileFullPath, $mode)) {
+                if ($mode === 'r+b') {
+                    ftruncate($handle, (int) $offset);
+                    fseek($handle, (int) $offset);
+                }
                 fwrite($handle, $chunkData);
                 fclose($handle);
             } else {
@@ -127,14 +155,10 @@ class FileController extends Controller
                 $finalPath = $filePath . "/{$fileName}.enc";
                 $finalFullPath = Storage::disk($disk)->path($finalPath);
 
-                // Get file type
-                if ($file) {
-                    $fileType = $file->getMimeType();
-                } else {
-                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                    $fileType = finfo_file($finfo, $tempFileFullPath);
-                    finfo_close($finfo);
-                }
+                // Detect the type from the assembled file: $file only holds the last chunk
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                $fileType = finfo_file($finfo, $tempFileFullPath);
+                finfo_close($finfo);
 
                 // Encrypt file at rest using AES-256-GCM Envelope Encryption
                 try {
@@ -171,7 +195,7 @@ class FileController extends Controller
                     'is_hidden' => $request->boolean('is_hidden', false) ? 1 : 0,
                 ];
 
-                $savedFile = FileModal::create($fileData);
+                $savedFile = FileModal::create($fileData + ($uuid ? ['uuid' => $uuid] : []));
                 if (!$savedFile) {
                     FileEncryptor::cryptoShred($finalFullPath);
                     return response()->json(['ok' => 0, 'info' => 'Failed to save file info in the database', 'code' => 400]);
@@ -983,7 +1007,7 @@ class FileController extends Controller
             try {
                 $ua = $request->header('User-Agent', '');
                 $origin = str_contains($ua, 'Android') ? 'Android Device' : (str_contains($ua, 'Windows') ? 'Windows PC' : (str_contains($ua, 'iPhone') || str_contains($ua, 'Mac') ? 'Apple Device' : 'Web Session'));
-                \App\Services\PushNotificationService::sendToUser($user->id, [
+                \App\Services\PushNotificationService::sendLater($user->id, [
                     'title' => '🛡️ Vault Security Alert',
                     'body' => "Master Vault unlocked on {$origin}. Session active for 30 mins.",
                     'url' => route('panel.hiddenFiles'),
@@ -1091,7 +1115,7 @@ class FileController extends Controller
         // Security push notification (only for full vault unlock sessions, not single credential reveals)
         if ($vaultType !== 'reveal') {
             try {
-                \App\Services\PushNotificationService::sendToUser($user->id, [
+                \App\Services\PushNotificationService::sendLater($user->id, [
                     'title' => '🛡️ Vault Biometric Alert',
                     'body' => "Master Vault unlocked via Fingerprint / Biometrics on {$deviceName}.",
                     'url' => $redirectUrl ?: route('panel.hiddenFiles'),
@@ -1156,7 +1180,7 @@ class FileController extends Controller
         $filesQuery = FileModal::where('user_id', Auth::id())
             ->where('is_hidden', true) // Only show hidden files
             ->when($q, function ($query) use ($q) {
-                $query->where('name', 'like', "%{$q}%");
+                $query->whereContains($q, ['name']);
             })
             ->when($type, function ($query) use ($type) {
                 switch ($type) {

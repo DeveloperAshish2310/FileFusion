@@ -27,7 +27,14 @@ class ApiToken extends Model
         'abilities' => 'array',
         'last_used_at' => 'datetime',
         'expires_at' => 'datetime',
+        'is_app' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // A signed-out phone must not get any more notifications
+        static::deleted(fn (self $token) => UserDevice::where('user_id', $token->user_id)->where('device_uuid', $token->token_id)->delete());
+    }
 
     /**
      * User relationship.
@@ -75,6 +82,11 @@ class ApiToken extends Model
     public function can(string $ability): bool
     {
         $abilities = $this->abilities ?? [];
+
+        // Endpoints only our own app may use, whatever scopes a developer token has
+        if ($ability === 'app') {
+            return (bool) $this->is_app;
+        }
 
         // Wildcard super-scope
         if (in_array('*', $abilities, true)) {

@@ -9,6 +9,9 @@ class UserDevice extends Model
 {
     use HasFactory;
 
+    /** The Flutter app. It shows task reminders by itself, also offline. */
+    public const APP = 'android-app';
+
     protected $table = 'user_devices';
 
     protected $fillable = [

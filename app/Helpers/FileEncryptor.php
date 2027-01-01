@@ -11,11 +11,15 @@ class FileEncryptor
 {
     // Structured Binary Header Constants
     public const MAGIC = 'FF_ENC';       // 6 bytes
-    public const VERSION_V2 = 2;          // 1 byte
+    public const VERSION_V2 = 2;          // 1 byte (whole file in one GCM message, read-only)
+    public const VERSION_V3 = 3;          // 1 byte (file split into separately authenticated chunks)
     public const ALG_AES_256_GCM = 1;     // 1 byte (AES-256-GCM)
     public const DEFAULT_KEY_VERSION = 'v001'; // 4 bytes
 
     public const CHUNK_SIZE = 65536;      // 64 KB streaming buffers
+    public const V3_CHUNK_SIZE = 1048576; // 1 MB of plaintext per V3 chunk
+    private const HEADER_SIZE = 102;
+    private const TAG_SIZE = 16;
 
     /**
      * Derive a 256-bit binary KEK from a given key string or base64 key.
@@ -250,7 +254,12 @@ class FileEncryptor
     }
 
     /**
-     * Encrypt a file from source path to destination path using AES-256-GCM Envelope Encryption.
+     * Encrypt a file with AES-256-GCM envelope encryption, one chunk at a time.
+     *
+     * V3 layout:
+     * [MAGIC 6B][VER 1B][ALG 1B][KEYVER 4B][NONCE 12B][DEK_LEN 2B][ENC_DEK 60B][PARAMS 16B]
+     * followed by [CIPHERTEXT][TAG 16B] per chunk. The DEK sits where V2 has it, so key
+     * rotation works on both versions.
      *
      * @param string $sourceFullPath Absolute path to source unencrypted file
      * @param string $destFullPath Absolute path to write encrypted file
@@ -259,101 +268,287 @@ class FileEncryptor
      */
     public static function encryptFile(string $sourceFullPath, string $destFullPath, ?string $keyVersion = null): array
     {
-        @ini_set('memory_limit', '1024M');
-        @set_time_limit(300);
-
         if (!file_exists($sourceFullPath)) {
             throw new Exception("Source file not found: {$sourceFullPath}");
         }
 
-        $origSize = filesize($sourceFullPath);
-        $origSha256 = hash_file('sha256', $sourceFullPath);
-
-        $kek = self::getMasterKek();
-        $dek = random_bytes(32); // 256-bit unique per-file key
-        $fileNonce = random_bytes(12); // 96-bit unique nonce for file data
-        $keyVerStr = $keyVersion ? str_pad(substr($keyVersion, 0, 4), 4, '0', STR_PAD_LEFT) : self::getKeyVersion();
-
-        // 1. Encrypt the DEK
-        $encryptedDek = self::encryptDek($dek, $kek);
-        $encryptedDekLen = strlen($encryptedDek); // 60 bytes
-
-        // 2. Encrypt file content with DEK using AES-256-GCM
-        // Associated Authenticated Data (AAD): Magic + Version + Alg + KeyVersion + FileNonce
-        $aad = self::MAGIC . chr(self::VERSION_V2) . chr(self::ALG_AES_256_GCM) . $keyVerStr . $fileNonce;
-
-        $sourceHandle = fopen($sourceFullPath, 'rb');
-        if (!$sourceHandle) {
+        $source = fopen($sourceFullPath, 'rb');
+        if (!$source) {
             throw new Exception("Unable to open source file for reading: {$sourceFullPath}");
         }
 
-        // Read and encrypt source file
-        $plainData = fread($sourceHandle, $origSize > 0 ? $origSize : 1);
-        fclose($sourceHandle);
+        return self::encryptStream($source, $destFullPath, $keyVersion);
+    }
 
-        if ($plainData === false) {
-            $plainData = '';
+    /**
+     * Rewrite a V2 file as V3. The original is only replaced once the new copy has been
+     * decrypted again and matches. The plaintext stays in memory and never touches the disk.
+     *
+     * @return bool False if the file is not V2 and was left alone
+     */
+    public static function upgradeFile(string $fullPath): bool
+    {
+        if ((self::getHeaderInfo($fullPath)['version'] ?? null) !== self::VERSION_V2) {
+            return false;
         }
 
-        $fileTag = '';
-        $ciphertext = openssl_encrypt(
-            $plainData,
-            'aes-256-gcm',
-            $dek,
-            OPENSSL_RAW_DATA,
-            $fileNonce,
-            $fileTag,
-            $aad,
-            16
-        );
+        clearstatcache(true, $fullPath);
+        $before = [filemtime($fullPath), filesize($fullPath)];
+        $mode = fileperms($fullPath) & 0777;
+        $tempPath = $fullPath . '.upgrading';
 
-        // Immediately free plainData memory before writing to disk
-        unset($plainData);
+        try {
+            $plaintext = self::decryptFileToString($fullPath);
+            $expected = hash('sha256', $plaintext);
+            $source = fopen('php://memory', 'w+b');
+            self::writeAll($source, $plaintext);
+            unset($plaintext);
+            rewind($source);
+            self::encryptStream($source, $tempPath);
 
-        if ($ciphertext === false) {
-            throw new Exception('AES-256-GCM file encryption failed.');
+            $hash = hash_init('sha256');
+            foreach (self::decryptChunks($tempPath) as $chunk) {
+                hash_update($hash, $chunk);
+            }
+            if (!hash_equals($expected, hash_final($hash))) {
+                throw new Exception('The upgraded copy does not match the original.');
+            }
+
+            clearstatcache(true, $fullPath);
+            if ([filemtime($fullPath), filesize($fullPath)] !== $before) {
+                throw new Exception('The file changed during the upgrade.');
+            }
+
+            @chmod($tempPath, $mode);
+            @touch($tempPath, $before[0]);
+            if (!rename($tempPath, $fullPath)) {
+                throw new Exception('Could not replace the original file.');
+            }
+        } finally {
+            if (file_exists($tempPath)) {
+                @unlink($tempPath);
+            }
         }
 
-        // 3. Assemble binary envelope:
-        // [MAGIC 6B][VER 1B][ALG 1B][KEYVER 4B][NONCE 12B][DEK_LEN 2B][ENC_DEK 60B][TAG 16B][CIPHERTEXT]
-        $header = self::MAGIC
-            . chr(self::VERSION_V2)
-            . chr(self::ALG_AES_256_GCM)
-            . $keyVerStr
-            . $fileNonce
-            . pack('n', $encryptedDekLen)
-            . $encryptedDek
-            . $fileTag;
+        return true;
+    }
 
-        // Write to destination atomically using direct handles to prevent string duplication
+    /**
+     * Encrypt an open stream to a file, and close the stream.
+     */
+    private static function encryptStream($source, string $destFullPath, ?string $keyVersion = null): array
+    {
+        $dek = random_bytes(32); // 256-bit unique per-file key
+        $fileNonce = random_bytes(12);
+        $keyVerStr = $keyVersion ? str_pad(substr($keyVersion, 0, 4), 4, '0', STR_PAD_LEFT) : self::getKeyVersion();
+        $encryptedDek = self::encryptDek($dek, self::getMasterKek());
+
+        $prefix = self::MAGIC . chr(self::VERSION_V3) . chr(self::ALG_AES_256_GCM) . $keyVerStr . $fileNonce;
+        $params = str_pad(pack('N', self::V3_CHUNK_SIZE), 16, "\0");
+        $aad = $prefix . $params;
+
         $destDir = dirname($destFullPath);
         if (!is_dir($destDir)) {
             mkdir($destDir, 0700, true);
         }
 
-        $destHandle = fopen($destFullPath, 'wb');
-        if (!$destHandle) {
+        $dest = fopen($destFullPath, 'wb');
+        if (!$dest) {
+            fclose($source);
             throw new Exception("Failed to open destination file for writing: {$destFullPath}");
         }
 
-        $wHeader = fwrite($destHandle, $header);
-        $wCipher = fwrite($destHandle, $ciphertext);
-        fclose($destHandle);
-        unset($ciphertext);
+        $hash = hash_init('sha256');
+        $originalSize = 0;
+        $completed = false;
 
-        if ($wHeader === false || $wCipher === false) {
+        try {
+            $bytesWritten = self::writeAll($dest, $prefix . pack('n', strlen($encryptedDek)) . $encryptedDek . $params);
+
+            // Read one chunk ahead, so the last chunk is known and can be marked as final
+            $chunk = self::readChunk($source, self::V3_CHUNK_SIZE);
+            $index = 0;
+            do {
+                @set_time_limit(300);
+                $next = self::readChunk($source, self::V3_CHUNK_SIZE);
+                $isFinal = $next === '';
+                $tag = '';
+                $ciphertext = openssl_encrypt(
+                    $chunk,
+                    'aes-256-gcm',
+                    $dek,
+                    OPENSSL_RAW_DATA,
+                    self::chunkNonce($fileNonce, $index, $isFinal),
+                    $tag,
+                    $aad,
+                    self::TAG_SIZE
+                );
+                if ($ciphertext === false) {
+                    throw new Exception('AES-256-GCM file encryption failed.');
+                }
+
+                $bytesWritten += self::writeAll($dest, $ciphertext . $tag);
+                hash_update($hash, $chunk);
+                $originalSize += strlen($chunk);
+                $chunk = $next;
+                $index++;
+            } while (!$isFinal);
+
+            $completed = true;
+        } finally {
+            fclose($source);
+            $closed = fclose($dest);
+            if (!$completed || !$closed) {
+                @unlink($destFullPath);
+            }
+        }
+
+        if (!$closed) {
             throw new Exception("Failed to write encrypted file to: {$destFullPath}");
         }
 
-        $bytesWritten = $wHeader + $wCipher;
-
         return [
-            'original_size' => $origSize,
+            'original_size' => $originalSize,
             'encrypted_size' => $bytesWritten,
-            'original_sha256' => $origSha256,
+            'original_sha256' => hash_final($hash),
             'key_version' => $keyVerStr,
             'cipher' => 'aes-256-gcm',
         ];
+    }
+
+    /**
+     * Yield the verified plaintext of a V3 file chunk by chunk.
+     *
+     * The chunk position and a "final" flag are part of each nonce, so reordered,
+     * dropped or truncated chunks fail authentication.
+     */
+    private static function decryptChunks(string $fullPath): \Generator
+    {
+        $handle = fopen($fullPath, 'rb');
+        if (!$handle) {
+            throw new Exception("Unable to open encrypted file: {$fullPath}");
+        }
+
+        try {
+            $header = self::readChunk($handle, self::HEADER_SIZE);
+            $fileNonce = substr($header, 12, 12);
+            $params = substr($header, 86, 16);
+            $recordSize = self::v3ChunkSize($header) + self::TAG_SIZE;
+            $dek = self::decryptDekWithFallback(substr($header, 26, 60));
+            $aad = substr($header, 0, 24) . $params;
+
+            $record = self::readChunk($handle, $recordSize);
+            $index = 0;
+            do {
+                @set_time_limit(300);
+                $next = self::readChunk($handle, $recordSize);
+                $isFinal = $next === '';
+                $plaintext = strlen($record) < self::TAG_SIZE ? false : openssl_decrypt(
+                    substr($record, 0, -self::TAG_SIZE),
+                    'aes-256-gcm',
+                    $dek,
+                    OPENSSL_RAW_DATA,
+                    self::chunkNonce($fileNonce, $index, $isFinal),
+                    substr($record, -self::TAG_SIZE),
+                    $aad
+                );
+                if ($plaintext === false) {
+                    throw new Exception('Integrity check failed: File ciphertext has been modified or corrupted.');
+                }
+
+                yield $plaintext;
+                $record = $next;
+                $index++;
+            } while (!$isFinal);
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Nonce for one chunk: 7 random bytes of the file nonce, 4-byte position, 1-byte final flag.
+     */
+    private static function chunkNonce(string $fileNonce, int $index, bool $isFinal): string
+    {
+        if ($index > 0xFFFFFFFF) {
+            throw new Exception('File is too large to encrypt.');
+        }
+
+        return substr($fileNonce, 0, 7) . pack('N', $index) . ($isFinal ? "\1" : "\0");
+    }
+
+    private static function v3ChunkSize(string $header): int
+    {
+        $chunkSize = strlen($header) === self::HEADER_SIZE ? unpack('N', substr($header, 86, 4))[1] : 0;
+        if ($chunkSize < 1 || $chunkSize > 16 * self::V3_CHUNK_SIZE) {
+            throw new Exception('Invalid encrypted file: Unsupported chunk size.');
+        }
+
+        return $chunkSize;
+    }
+
+    private static function readChunk($handle, int $length): string
+    {
+        $data = stream_get_contents($handle, $length);
+        if ($data === false) {
+            throw new Exception('Failed to read file.');
+        }
+
+        return $data;
+    }
+
+    private static function writeAll($handle, string $data): int
+    {
+        $length = strlen($data);
+        if (fwrite($handle, $data) !== $length) {
+            throw new Exception('Failed to write encrypted file (is the disk full?).');
+        }
+
+        return $length;
+    }
+
+    private static function isV3(string $fullPath): bool
+    {
+        return (self::getHeaderInfo($fullPath)['version'] ?? null) === self::VERSION_V3;
+    }
+
+    /**
+     * Send a decrypted file to the client. V3 files never hold more than a few chunks in memory.
+     */
+    private static function outputDecrypted(string $fullPath, string $context): void
+    {
+        $isV3 = self::isV3($fullPath);
+
+        try {
+            foreach ($isV3 ? self::decryptChunks($fullPath) : [self::decryptFileToString($fullPath)] as $plaintext) {
+                echo $plaintext;
+                if (ob_get_level() > 0) {
+                    ob_flush();
+                }
+                flush();
+            }
+        } catch (Exception $e) {
+            Log::error("{$context}: {$e->getMessage()}", ['file' => $fullPath]);
+            // V3 responses announce their length, so stopping early makes the client report a failed download
+            if (!$isV3) {
+                echo "Error: File integrity verification failed.";
+            }
+        }
+    }
+
+    /**
+     * Content-Length header for V3 files, whose plaintext size follows from the file size.
+     */
+    private static function lengthHeader(string $fullPath): array
+    {
+        if (!self::isV3($fullPath)) {
+            return [];
+        }
+
+        $recordSize = self::v3ChunkSize((string) file_get_contents($fullPath, false, null, 0, self::HEADER_SIZE)) + self::TAG_SIZE;
+        $body = filesize($fullPath) - self::HEADER_SIZE;
+
+        return ['Content-Length' => (string) max(0, $body - self::TAG_SIZE * (int) ceil($body / $recordSize))];
     }
 
     /**
@@ -368,15 +563,18 @@ class FileEncryptor
             throw new Exception("Encrypted file not found: {$encryptedFullPath}");
         }
 
+        if (self::isV3($encryptedFullPath)) {
+            $plaintext = '';
+            foreach (self::decryptChunks($encryptedFullPath) as $chunk) {
+                $plaintext .= $chunk;
+            }
+
+            return $plaintext;
+        }
+
         $handle = fopen($encryptedFullPath, 'rb');
         if (!$handle) {
             throw new Exception("Unable to open encrypted file: {$encryptedFullPath}");
-        }
-
-        $fileSize = filesize($encryptedFullPath);
-        if ($fileSize < 102) { // 6 + 1 + 1 + 4 + 12 + 2 + 60 + 16 = 102 bytes minimum header
-            fclose($handle);
-            throw new Exception('Invalid encrypted file: Header truncated.');
         }
 
         // Read and parse fixed header parts
@@ -385,6 +583,12 @@ class FileEncryptor
             fclose($handle);
             // Fallback: If not encrypted, return raw bytes (backward-compat)
             return file_get_contents($encryptedFullPath);
+        }
+
+        $fileSize = filesize($encryptedFullPath);
+        if ($fileSize < 102) { // 6 + 1 + 1 + 4 + 12 + 2 + 60 + 16 = 102 bytes minimum header
+            fclose($handle);
+            throw new Exception('Invalid encrypted file: Header truncated.');
         }
 
         $version = ord(fread($handle, 1));
@@ -517,18 +721,11 @@ class FileEncryptor
         }
 
         return response()->streamDownload(function () use ($fullPath) {
-            try {
-                $decryptedContent = self::decryptFileToString($fullPath);
-                echo $decryptedContent;
-                flush();
-            } catch (Exception $e) {
-                Log::error("Decryption streaming error: {$e->getMessage()}", ['file' => $fullPath]);
-                echo "Error: File integrity verification failed.";
-            }
+            self::outputDecrypted($fullPath, 'Decryption streaming error');
         }, $downloadFileName, [
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ] + self::lengthHeader($fullPath));
     }
 
     /**
@@ -565,17 +762,9 @@ class FileEncryptor
             }, 200, $headers);
         }
 
-        // Decrypt in memory & stream inline
         return new StreamedResponse(function () use ($fullPath) {
-            try {
-                $decryptedContent = self::decryptFileToString($fullPath);
-                echo $decryptedContent;
-                flush();
-            } catch (Exception $e) {
-                Log::error("Decryption preview streaming error: {$e->getMessage()}", ['file' => $fullPath]);
-                echo "Error: File integrity verification failed.";
-            }
-        }, 200, $headers);
+            self::outputDecrypted($fullPath, 'Decryption preview streaming error');
+        }, 200, $headers + self::lengthHeader($fullPath));
     }
 
     /**

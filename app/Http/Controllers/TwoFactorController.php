@@ -383,6 +383,8 @@ class TwoFactorController extends Controller
             // Log the user in
             Auth::login($user, $remember);
 
+            \App\Services\SecurityAlertService::dispatchLoginAlert($user, $request);
+
             // Clear 2FA session keys and cooldown cache
             session()->forget(['2fa_user_id', '2fa_remember']);
             \Illuminate\Support\Facades\Cache::forget("2fa_email_cooldown_{$user->id}");

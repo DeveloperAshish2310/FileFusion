@@ -1,0 +1,32 @@
+{
+  "name": "filefusion-mcp-server",
+  "version": "1.0.0",
+  "description": "Model Context Protocol (MCP) server for FileFusion - lets AI agents manage your files, bookmarks, password vault, categories, shares and to-dos through the FileFusion REST API.",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "filefusion-mcp-server": "index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "filefusion",
+    "claude",
+    "ai-agent"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "3.25.76"
+  }
+}

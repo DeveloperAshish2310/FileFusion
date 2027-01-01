@@ -23,7 +23,7 @@
                     <a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer"
                         style="position:absolute; inset:0; display:block;">
                         @if ($thumbSrc)
-                            <img src="{{ $thumbSrc }}" alt="{{ $link->title }}" loading="lazy">
+                            <img src="{{ $thumbSrc }}" alt="{{ $link->title }}" loading="lazy" decoding="async" fetchpriority="low" class="ff-thumb-img" onload="this.classList.add('is-loaded')">
                         @endif
                     </a>
 
@@ -145,7 +145,7 @@
                     <div class="ff-list-main">
                         <span class="ff-thumb-sm">
                             @if ($thumbSrc)
-                                <img src="{{ $thumbSrc }}" alt="{{ $link->title }}" loading="lazy">
+                                <img src="{{ $thumbSrc }}" alt="{{ $link->title }}" loading="lazy" decoding="async" fetchpriority="low" class="ff-thumb-sm-img" onload="this.classList.add('is-loaded')">
                             @else
                                 <span class="ff-thumb-sm-label">img</span>
                             @endif
@@ -171,7 +171,7 @@
                     <span class="ff-list-cell ff-hide-mobile"
                         style="width:130px;">{{ $link->created_at->format('M d, Y') }}</span>
 
-                    <span class="ff-row ff-hide-mobile" style="width:140px; gap:4px; justify-content:flex-end;">
+                    <span class="ff-row ff-hide-mobile" style="width:190px; gap:4px; justify-content:flex-end;">
                         <button type="button" class="ff-menu-btn js-copy-url-btn" data-url="{{ $link->url }}" title="Copy Link URL">
                             <i data-lucide="copy" class="w-[14px] h-[14px]"></i>
                         </button>

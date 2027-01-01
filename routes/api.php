@@ -5,6 +5,22 @@ use Illuminate\Support\Facades\Route;
 // =========================================================================
 // Universal RESTful API v1 (Personal Access Token & MCP Interface)
 // =========================================================================
+// Sign-in for the mobile app
+Route::prefix('v1/app')->controller(\App\Http\Controllers\Api\AppAuthController::class)->group(function () {
+    Route::post('/login', 'login')->middleware('throttle:10,1');
+    Route::post('/login/2fa', 'verifyTwoFactor')->middleware('throttle:10,1');
+    Route::post('/login/2fa/resend', 'resendTwoFactorCode')->middleware('throttle:5,1');
+    Route::post('/register', 'register')->middleware('throttle:5,1');
+});
+
+// Mobile app, signed in
+Route::prefix('v1/app')->middleware(['api.token:app'])->group(function () {
+    Route::post('/logout', [\App\Http\Controllers\Api\AppAuthController::class, 'logout']);
+    Route::post('/device', [\App\Http\Controllers\Api\AppAuthController::class, 'device']);
+    Route::post('/sync', \App\Http\Controllers\Api\AppSyncController::class);
+    Route::post('/upload', [\App\Http\Controllers\FileController::class, 'uploadaction']);
+});
+
 Route::prefix('v1')->middleware(['api.token'])->group(function () {
 
     // Identity & Token Scopes

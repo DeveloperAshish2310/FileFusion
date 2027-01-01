@@ -407,7 +407,7 @@
                                 @endif
                             </div>
                             <span class="ff-list-subtitle" style="font-size: 11.5px; color: var(--ff-muted);">
-                                Zero-Knowledge Share · Created {{ $pwShare->created_at->diffForHumans() }}
+                                Encrypted Share · Created {{ $pwShare->created_at->diffForHumans() }}
                             </span>
                         </div>
                     </div>
@@ -459,7 +459,7 @@
                     </span>
                     <div class="ff-section-title" style="font-size:17px;">No active secret shares</div>
                     <p class="ff-empty-text" style="max-width:380px; margin:0;">
-                        Zero-knowledge secret links generated from your password vault will appear here.
+                        Encrypted secret links generated from your password vault will appear here.
                     </p>
                 </div>
             @endforelse

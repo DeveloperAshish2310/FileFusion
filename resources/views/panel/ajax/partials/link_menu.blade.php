@@ -3,8 +3,8 @@
         <i data-lucide="more-vertical" class="w-4 h-4"></i>
     </button>
     <div class="ff-dropdown" data-ff-menu-panel hidden>
-        <a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer" class="ff-dropdown-item">
-            <i data-lucide="external-link" class="w-[15px] h-[15px]"></i> Open link
+        <a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer" class="ff-dropdown-item ff-show-mobile">
+            <i data-lucide="external-link" class="w-[15px] h-[15px]"></i> Open in Browser
         </a>
         <button type="button" class="ff-dropdown-item js-copy-url-btn" data-url="{{ $link->url }}">
             <i data-lucide="copy" class="w-[15px] h-[15px]"></i> Copy URL

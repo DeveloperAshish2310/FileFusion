@@ -81,23 +81,91 @@ class ThumbnailHelper
             if (!File::exists($targetDir)) {
                 File::makeDirectory($targetDir, 0755, true);
             }
+            @chmod($targetDir, 0755);
 
-            // Generate clean unique filename
-            $filename = time() . '-' . Str::random(12) . '.' . $extension;
-            $fullPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
-
-            file_put_contents($fullPath, $body);
+            // Compress and convert to high-efficiency WebP/JPEG
+            $savedFilename = self::optimizeAndSaveBinary($body, $targetDir, $extension);
+            if (!$savedFilename) {
+                $savedFilename = time() . '-' . Str::random(12) . '.' . $extension;
+                file_put_contents($targetDir . DIRECTORY_SEPARATOR . $savedFilename, $body);
+            }
 
             // Clean up old local file if provided and different
-            if ($oldThumbnail && $oldThumbnail !== ($subfolder . '/' . $filename)) {
+            if ($oldThumbnail && $oldThumbnail !== ($subfolder . '/' . $savedFilename)) {
                 self::deleteLocalThumbnail($oldThumbnail);
             }
 
-            return $subfolder . '/' . $filename;
+            return $subfolder . '/' . $savedFilename;
         } catch (\Throwable $e) {
             Log::warning("ThumbnailHelper: Failed to download thumbnail from {$url}: " . $e->getMessage());
             return $url;
         }
+    }
+
+    /**
+     * Resizes and compresses raw image binary data into modern lightweight WebP or 82% quality JPEG.
+     */
+    public static function optimizeAndSaveBinary(string $imageBinary, string $targetDir, string $originalExt = 'jpg', int $maxWidth = 640, int $quality = 82): ?string
+    {
+        if (empty($imageBinary)) {
+            return null;
+        }
+
+        // SVGs should remain untouched for maximum crispness & minimal byte size
+        if (strtolower($originalExt) === 'svg' || str_contains(substr($imageBinary, 0, 100), '<svg')) {
+            $filename = time() . '-' . Str::random(12) . '.svg';
+            file_put_contents($targetDir . DIRECTORY_SEPARATOR . $filename, $imageBinary);
+            @chmod($targetDir . DIRECTORY_SEPARATOR . $filename, 0644);
+            return $filename;
+        }
+
+        if (extension_loaded('gd')) {
+            try {
+                $srcImg = @imagecreatefromstring($imageBinary);
+                if ($srcImg !== false) {
+                    $width = imagesx($srcImg);
+                    $height = imagesy($srcImg);
+
+                    // Resize if larger than maxWidth
+                    $targetWidth = min($maxWidth, $width);
+                    $targetHeight = (int) round(($height / $width) * $targetWidth);
+
+                    if ($targetWidth < $width) {
+                        $dstImg = imagecreatetruecolor($targetWidth, $targetHeight);
+                        imagealphablending($dstImg, false);
+                        imagesavealpha($dstImg, true);
+                        imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+                        imagedestroy($srcImg);
+                        $srcImg = $dstImg;
+                    }
+
+                    // Save as WebP if supported (70-90% smaller than PNG/JPEG)
+                    if (function_exists('imagewebp')) {
+                        $filename = time() . '-' . Str::random(12) . '.webp';
+                        $fullPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+                        imagewebp($srcImg, $fullPath, $quality);
+                        imagedestroy($srcImg);
+                        if (file_exists($fullPath) && filesize($fullPath) > 0) {
+                            @chmod($fullPath, 0644);
+                            return $filename;
+                        }
+                    } elseif (function_exists('imagejpeg')) {
+                        $filename = time() . '-' . Str::random(12) . '.jpg';
+                        $fullPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+                        imagejpeg($srcImg, $fullPath, $quality);
+                        imagedestroy($srcImg);
+                        if (file_exists($fullPath) && filesize($fullPath) > 0) {
+                            @chmod($fullPath, 0644);
+                            return $filename;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::debug("Thumbnail optimization fallback: " . $e->getMessage());
+            }
+        }
+
+        return null;
     }
 
     /**

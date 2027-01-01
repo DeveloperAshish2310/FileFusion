@@ -1,7 +1,7 @@
 # 📘 FileFusion — Complete Architectural Deep-Dive & Developer Case Study
 
 > **Audience**: Backend & Full-Stack Engineers, Security Architects, DevOps Engineers, and AI Agents maintaining or extending the FileFusion codebase.  
-> **Repository Context**: Self-hosted, privacy-first personal cloud workspace, digital asset manager, task workspace, and zero-knowledge encrypted credential vault built on **Laravel 11.x/12.x**, **MySQL/MariaDB**, and **Vanilla CSS Design Engine**.
+> **Repository Context**: Self-hosted, privacy-first personal cloud workspace, digital asset manager, task workspace, and encrypted credential vault built on **Laravel 11.x/12.x**, **MySQL/MariaDB**, and **Vanilla CSS Design Engine**.
 
 ---
 
@@ -9,7 +9,7 @@
 
 1. [System Architecture & Core Philosophy](#1-system-architecture--core-philosophy)
 2. [Cryptographic Core & Encryption Engine](#2-cryptographic-core--encryption-engine)
-   - 2.1 File-Level Envelope Encryption (AES-256-CBC)
+   - 2.1 File-Level Envelope Encryption (AES-256-GCM)
    - 2.2 Password Vault & JIT (Just-In-Time) Decryption
    - 2.3 Anti-Enumeration & Anti-IDOR Encrypted Resource Identifiers
    - 2.4 Zero-Downtime Master Key Rotation Architecture
@@ -50,7 +50,7 @@
 
 ## 1. System Architecture & Core Philosophy
 
-FileFusion is architected around **Zero-Knowledge Data Segregation**, **Defense-in-Depth**, and **Modular Performance**.
+FileFusion is architected around **Encryption at Rest** (the server holds the keys, so this is not zero-knowledge), **Defense-in-Depth**, and **Modular Performance**.
 
 ```mermaid
 graph TD
@@ -91,27 +91,20 @@ graph TD
 
 ## 2. Cryptographic Core & Encryption Engine
 
-### 2.1 File-Level Envelope Encryption (AES-256-CBC)
+### 2.1 File-Level Envelope Encryption (AES-256-GCM)
 
-File uploads in FileFusion undergo **Envelope Encryption** before touching physical disk storage:
+Each file is encrypted with its own random key (DEK). The DEK is stored in the file header, encrypted with the master key (KEK):
 
 ```
-[Raw File Payload]
-         │
-         ▼
-[Generate Random 256-bit IV]
-         │
-         ▼
-[AES-256-CBC Cipher with Master Key: FILE_ENCRYPTION_KEY]
-         │
-         ▼
-[Binary Encrypted File Stream] ──► Written to /uploads/{user_id}/{filename}.enc
+[MAGIC "FF_ENC"][VERSION][ALG][KEY VERSION][NONCE][DEK LENGTH][ENCRYPTED DEK][PARAMS]
+[CHUNK CIPHERTEXT][TAG] [CHUNK CIPHERTEXT][TAG] ...
 ```
 
-- **Helper Class**: `App\Helpers\Encryptor.php`
-- **Algorithm**: `AES-256-CBC` with OpenSSL.
-- **Key Derivation**: Generated from `env('FILE_ENCRYPTION_KEY')` (or derived from `APP_KEY` if not explicitly specified).
-- **IV Handling**: A unique, cryptographically random 16-byte initialization vector (`openssl_random_pseudo_bytes(16)`) is prefixed or bound to each encrypted file chunk, ensuring identical files produce distinct ciphertext.
+- **Helper Class**: `App\Helpers\FileEncryptor.php`. Database fields use `App\Helpers\Encryptor.php` (Laravel Crypt, AES-256-CBC with HMAC).
+- **Chunks**: Version 3 files are split into 1 MB chunks, so memory use does not grow with file size. Chunk position and a "last chunk" flag are part of each nonce, so changed, reordered or missing chunks are rejected.
+- **Older files**: Version 2 files (one GCM message per file) are still readable, but are decrypted in memory. Run `php artisan files:upgrade-encryption` to convert them. New files are always version 3, which older releases of the app cannot read.
+- **Master key**: `FILE_ENCRYPTION_KEY`, or derived from `APP_KEY` if that is not set.
+- **Rotation**: Only the encrypted DEK is rewritten, never the file content.
 
 ### 2.2 Password Vault & JIT (Just-In-Time) Decryption
 
@@ -149,7 +142,7 @@ When an enterprise rotates its encryption key:
 1. Update `FILE_ENCRYPTION_KEY` in `.env` to the new version.
 2. Append the previous key to `FILE_PREVIOUS_KEYS` (comma-separated list).
 3. The `Encryptor` helper checks current key version first; if decryption fails, it gracefully cascades through `FILE_PREVIOUS_KEYS`.
-4. Automated re-encryption CLI command: `php artisan vault:re-encrypt` iterates through database models and rewrites ciphertext with the current active key.
+4. Automated re-encryption CLI command: `php artisan security:rotate-keys` re-encrypts database records and file headers (try `--dry-run` first).
 
 ---
 
@@ -170,7 +163,7 @@ sequenceDiagram
     User->>Controller: POST /panel/uploadfile (multipart/form-data)
     Controller->>Validator: Check MIME, Max Upload (500MB), Storage Quota
     Validator-->>Controller: Quota Validated
-    Controller->>Encryptor: Stream & Encrypt File with AES-256-CBC
+    Controller->>Encryptor: Encrypt File in Chunks with AES-256-GCM
     Encryptor->>Storage: Store Encrypted File (/uploads/user_{id}/...)
     Storage-->>Controller: Storage Path & SHA256 Hash
     Controller->>DB: Insert FileRecord (title, size, type, is_encrypted=1)
@@ -183,7 +176,7 @@ When a user downloads or previews a 500MB video or PDF, reading the entire decry
 
 **FileFusion Solution**:
 - Uses **Chunked Streamed Responses** (`Symfony\Component\HttpFoundation\StreamedResponse`).
-- Reads the encrypted file in 64KB chunks, decrypts on-the-fly, and flushes output buffers directly to the browser client.
+- Reads the encrypted file in 1 MB chunks, verifies and decrypts each one, and sends it straight to the client. Version 2 files are still decrypted in memory.
 - Strict security headers attached to every file download:
   ```http
   Content-Disposition: attachment; filename="decrypted_document.pdf"
@@ -405,7 +398,9 @@ $$\text{Active Bottom Sheet} \longrightarrow \text{Open Modals} \longrightarrow 
 
 ## 10. Testing Harness & Verification Guidelines
 
-All test scripts, security harnesses, and temporary verification utilities are strictly isolated in `antigravity_testfiles/` and ignored by git.
+One-off scripts and temporary verification utilities are kept in `antigravity_testfiles/` and ignored by git.
+
+Automated tests live in `tests/` and run with `vendor/bin/phpunit`. They use an in-memory database; `tests/TestCase.php` stops the run if they would reach a real one.
 
 ### 10.1 Test Files Catalog (`antigravity_testfiles/`)
 
@@ -428,7 +423,7 @@ All test scripts, security harnesses, and temporary verification utilities are s
 1. **NEVER Echo or Log Decrypted Passwords**:
    - Always keep passwords in masked format (`••••••••`). Decrypt only inside JIT reveal controller or during export.
 2. **NEVER Bypass the Encryptor for File Storage**:
-   - Always use `Encryptor::encryptFileStream()` before writing to disk. Writing unencrypted files to disk compromises compliance.
+   - Always use `FileEncryptor::encryptFile()` before writing to disk. Writing unencrypted files to disk compromises compliance.
 3. **Do NOT Hardcode Numeric Model IDs in JavaScript**:
    - Always use the encrypted string ID returned by server models (e.g. `data-id="{{ Crypt::encryptString($item->id) }}"`).
 4. **Preserve Database Key Cascades on Key Rotation**:

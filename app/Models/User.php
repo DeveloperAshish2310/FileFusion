@@ -215,7 +215,13 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function hasEnoughStorage($bytes)
     {
-        return ($this->storage_used + $bytes) <= $this->storage_quota;
+        $fits = ($this->storage_used + $bytes) <= $this->storage_quota;
+        if (!$fits) {
+            // Every caller refuses the upload in this case
+            \App\Services\AccountAlerts::uploadRefused($this);
+        }
+
+        return $fits;
     }
 
     /**
@@ -248,6 +254,7 @@ class User extends Authenticatable implements MustVerifyEmail
         $newPercentage = $this->getStorageUsagePercentage();
 
         if (($oldPercentage < 75 && $newPercentage >= 75) || ($oldPercentage < 90 && $newPercentage >= 90) || ($oldPercentage < 100 && $newPercentage >= 100)) {
+            \App\Services\AccountAlerts::storage($this, $newPercentage);
             \App\Helpers\MailHelper::sendStorageAlert($this, $newPercentage);
         }
     }

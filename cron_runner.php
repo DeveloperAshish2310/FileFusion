@@ -81,7 +81,7 @@ try {
 
     // 4. Task B: Execute System Maintenance & Push Alerts via CronController
     $cronController = new \App\Http\Controllers\CronController();
-    $cronRequest = new \Illuminate\Http\Request();
+    $cronRequest = \App\Http\Controllers\CronController::internalRequest();
 
     // B1. Todo Deadlines & Reminders
     $todosCount = 0;

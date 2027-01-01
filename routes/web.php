@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ApiTokenWebController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\TodoController;
 use App\Http\Controllers\TwoFactorController;
+use App\Http\Controllers\UniversalShareController;
 use App\Http\Controllers\WebsiteController;
 use App\Http\Middleware\Auth;
 use Illuminate\Support\Facades\Route;
@@ -131,23 +133,23 @@ Route::get('/s/{token}', [ShareController::class, 'publicShareView'])->middlewar
 Route::post('/s/{token}/download', [ShareController::class, 'publicShareDownload'])->middleware(['throttle:15,1'])->name('public.share.download');
 
 // Universal Public Sharing Routes (Links, Passwords, Categories)
-Route::get('/s/l/{token}', [\App\Http\Controllers\UniversalShareController::class, 'publicLinkView'])->middleware(['throttle:60,1'])->name('public.share.link.view');
-Route::post('/s/l/{token}', [\App\Http\Controllers\UniversalShareController::class, 'publicLinkView'])->middleware(['throttle:60,1'])->name('public.share.link.unlock');
-Route::get('/s/v/{token}', [\App\Http\Controllers\UniversalShareController::class, 'publicVaultView'])->middleware(['throttle:60,1'])->name('public.share.vault.view');
-Route::post('/s/v/{token}/reveal', [\App\Http\Controllers\UniversalShareController::class, 'publicVaultReveal'])->middleware(['throttle:15,1'])->name('public.share.vault.reveal');
-Route::get('/s/c/{token}', [\App\Http\Controllers\UniversalShareController::class, 'publicCategoryView'])->middleware(['throttle:60,1'])->name('public.share.category.view');
-Route::post('/s/c/{token}', [\App\Http\Controllers\UniversalShareController::class, 'publicCategoryView'])->middleware(['throttle:60,1'])->name('public.share.category.unlock');
+Route::get('/s/l/{token}', [UniversalShareController::class, 'publicLinkView'])->middleware(['throttle:60,1'])->name('public.share.link.view');
+Route::post('/s/l/{token}', [UniversalShareController::class, 'publicLinkView'])->middleware(['throttle:60,1'])->name('public.share.link.unlock');
+Route::get('/s/v/{token}', [UniversalShareController::class, 'publicVaultView'])->middleware(['throttle:60,1'])->name('public.share.vault.view');
+Route::post('/s/v/{token}/reveal', [UniversalShareController::class, 'publicVaultReveal'])->middleware(['throttle:15,1'])->name('public.share.vault.reveal');
+Route::get('/s/c/{token}', [UniversalShareController::class, 'publicCategoryView'])->middleware(['throttle:60,1'])->name('public.share.category.view');
+Route::post('/s/c/{token}', [UniversalShareController::class, 'publicCategoryView'])->middleware(['throttle:60,1'])->name('public.share.category.unlock');
 
 // PWA Manifest & Share Target Routes
-Route::get('/manifest.json', [\App\Http\Controllers\PwaController::class, 'manifest'])->name('pwa.manifest');
-Route::post('/pwa/share-target', [\App\Http\Controllers\PwaController::class, 'shareTarget'])->name('pwa.share-target');
+Route::get('/manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::post('/pwa/share-target', [PwaController::class, 'shareTarget'])->name('pwa.share-target');
 
 // Device Push Notification Routes (VAPID & FCM)
-Route::get('/devices/vapid-public-key', [\App\Http\Controllers\DeviceController::class, 'getVapidPublicKey'])->name('devices.vapid_public_key');
-Route::post('/devices/register-push', [\App\Http\Controllers\DeviceController::class, 'registerPush'])->name('devices.register_push');
-Route::post('/devices/unregister-push', [\App\Http\Controllers\DeviceController::class, 'unregisterPush'])->name('devices.unregister_push');
-Route::delete('/devices/{id}', [\App\Http\Controllers\DeviceController::class, 'deleteDevice'])->name('devices.delete');
-Route::post('/devices/send-test-push', [\App\Http\Controllers\DeviceController::class, 'sendTestPush'])->name('devices.send_test_push');
+Route::get('/devices/vapid-public-key', [DeviceController::class, 'getVapidPublicKey'])->name('devices.vapid_public_key');
+Route::post('/devices/register-push', [DeviceController::class, 'registerPush'])->name('devices.register_push');
+Route::post('/devices/unregister-push', [DeviceController::class, 'unregisterPush'])->name('devices.unregister_push');
+Route::delete('/devices/{id}', [DeviceController::class, 'deleteDevice'])->name('devices.delete');
+Route::post('/devices/send-test-push', [DeviceController::class, 'sendTestPush'])->name('devices.send_test_push');
 
 
 // Panel Routes
@@ -401,14 +403,19 @@ Route::prefix('panel')->name('panel.')->middleware([Auth::class])->group(functio
         Route::post('/backups/test-remote-connection', [AdminController::class, 'testRemoteConnection'])->name('backups.test.remote');
         // Mobile & Push Notification Testing Engine
         Route::get('/notifications', [AdminController::class, 'notificationsTester'])->name('notifications');
+        Route::post('/notifications/send', [AdminController::class, 'sendNotification'])->middleware('throttle:20,1')->name('notifications.send');
         Route::get('/notifications-tester', [AdminController::class, 'notificationsTester'])->name('notifications.tester');
     });
+
+    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications');
+    Route::post('/notifications/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
+    Route::delete('/notifications', [\App\Http\Controllers\NotificationController::class, 'clear'])->name('notifications.clear');
 
     Route::get('/user/activity-logs', [AuditLogController::class, 'userActivity'])->name('user.activityLogs');
 
     // Developer API Tokens Management
-    Route::post('/developer/tokens', [\App\Http\Controllers\ApiTokenWebController::class, 'store'])->name('developer.tokens.store');
-    Route::delete('/developer/tokens/{id}', [\App\Http\Controllers\ApiTokenWebController::class, 'destroy'])->name('developer.tokens.destroy');
+    Route::post('/developer/tokens', [ApiTokenWebController::class, 'store'])->name('developer.tokens.store');
+    Route::delete('/developer/tokens/{id}', [ApiTokenWebController::class, 'destroy'])->name('developer.tokens.destroy');
 
     Route::get('/storage-cleaner', [WebsiteController::class, 'cleanStoragePage'])->middleware(['super_admin'])->name('cleanStoragePage');
     Route::any('/cleanStorage', [WebsiteController::class, 'cleanStorage'])->middleware(['super_admin'])->name('cleanStorage');

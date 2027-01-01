@@ -69,7 +69,7 @@ class EncryptLegacyFilesCommand extends Command
             ['Category', 'Count'],
             [
                 ['Total Records', $totalFiles],
-                ['Already Encrypted (FF_ENC_V2)', $alreadyEncrypted],
+                ['Already Encrypted', $alreadyEncrypted],
                 ['Legacy Plaintext Files', count($toMigrate)],
                 ['Missing from Storage', $missingFiles],
             ]

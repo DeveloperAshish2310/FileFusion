@@ -452,6 +452,44 @@
                 }
             }
 
+            function openInBrowser(url) {
+                if (!url) return;
+                var targetUrl = String(url).trim();
+                if (!targetUrl.match(/^[a-zA-Z]+:\/\//) && !targetUrl.startsWith('mailto:') && !targetUrl.startsWith('tel:')) {
+                    targetUrl = 'https://' + targetUrl;
+                }
+
+                // 1. Android Native Java Bridge
+                if (window.FileFusionAndroidBrowser && typeof window.FileFusionAndroidBrowser.openBrowser === 'function') {
+                    try {
+                        if (window.FileFusionAndroidBrowser.openBrowser(targetUrl)) return true;
+                    } catch (e) {
+                        console.warn('Native browser bridge error:', e);
+                    }
+                }
+
+                // 2. Capacitor native platform
+                if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+                    try {
+                        window.open(targetUrl, '_system');
+                        return true;
+                    } catch (e) {}
+                }
+
+                // 3. Web / PWA / Desktop fallback
+                try {
+                    var win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                    if (win) {
+                        try { win.opener = null; } catch(e) {}
+                        return win;
+                    }
+                } catch(e) {}
+
+                return true;
+            }
+
+            window.ffOpenBrowser = openInBrowser;
+
             return {
                 setTheme: setTheme,
                 setAccent: setAccent,
@@ -470,6 +508,7 @@
                 haptic: haptic,
                 openBottomSheet: openBottomSheet,
                 closeBottomSheet: closeBottomSheet,
+                openInBrowser: openInBrowser,
                 theme: function() {
                     return root.dataset.theme;
                 },
@@ -570,7 +609,158 @@
                         }, 1800);
                     }
                 }
-            }, true);
+            });
+
+            // Universal Long-Press Handler: Open 3-dot actions menu on link / card hold
+            (function() {
+                var longPressTimer = null;
+                var longPressTarget = null;
+                var touchStartX = 0;
+                var touchStartY = 0;
+                var longPressedJustFired = false;
+                var LONG_PRESS_DURATION = 400; // ms
+
+                function cancelLongPress() {
+                    if (longPressTimer) {
+                        clearTimeout(longPressTimer);
+                        longPressTimer = null;
+                    }
+                    longPressTarget = null;
+                }
+
+                function openCardMenu(element) {
+                    if (!element) return false;
+                    // Find card container, link tile, or list row
+                    var card = element.closest('.ff-tile, .ff-card, .ff-list-row, .ff-item-card, [data-ff-menu]');
+                    if (!card) return false;
+
+                    var trigger = card.querySelector('[data-ff-menu-trigger]');
+                    var wrap = card.querySelector('[data-ff-menu]') || (card.hasAttribute('data-ff-menu') ? card : null);
+                    var panel = wrap ? wrap.querySelector('[data-ff-menu-panel]') : null;
+
+                    if (!panel && trigger) {
+                        var altWrap = trigger.closest('[data-ff-menu]');
+                        if (altWrap) panel = altWrap.querySelector('[data-ff-menu-panel]');
+                    }
+
+                    if (panel) {
+                        window.ff.closeAllMenus(panel);
+                        panel.hidden = false;
+                        card.classList.add('has-active-menu');
+                        
+                        // Tactile haptic feedback
+                        if (window.ffTriggerHaptic) {
+                            window.ffTriggerHaptic('medium');
+                        } else if (navigator.vibrate) {
+                            try { navigator.vibrate(40); } catch(e) {}
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+
+                document.addEventListener('touchstart', function(e) {
+                    if (e.touches.length !== 1) {
+                        cancelLongPress();
+                        return;
+                    }
+
+                    var target = e.target;
+                    // Skip if tapping directly on explicit action buttons / controls
+                    if (target.closest('button, input, select, textarea, [data-ff-menu-trigger], [data-ff-menu-panel], .ff-quick-btn, .toggle-star, .ff-checkbox, .ff-switch, .ff-menu-btn')) {
+                        cancelLongPress();
+                        return;
+                    }
+
+                    // Check if touching inside a link card, bookmark thumbnail, or list row
+                    var card = target.closest('.ff-tile, .ff-card, .ff-list-row, .ff-item-card, a.ff-tile-thumb, .ff-thumb-link, .ff-list-title');
+                    if (!card) return;
+
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    longPressTarget = target;
+
+                    cancelLongPress();
+                    longPressTimer = setTimeout(function() {
+                        if (longPressTarget) {
+                            if (openCardMenu(longPressTarget)) {
+                                longPressedJustFired = true;
+                                setTimeout(function() {
+                                    longPressedJustFired = false;
+                                }, 600);
+                            }
+                        }
+                        longPressTimer = null;
+                    }, LONG_PRESS_DURATION);
+                }, { passive: true });
+
+                document.addEventListener('touchmove', function(e) {
+                    if (!longPressTimer) return;
+                    if (e.touches.length !== 1) {
+                        cancelLongPress();
+                        return;
+                    }
+                    var diffX = Math.abs(e.touches[0].clientX - touchStartX);
+                    var diffY = Math.abs(e.touches[0].clientY - touchStartY);
+                    // Cancel if user is scrolling/swiping (> 8px)
+                    if (diffX > 8 || diffY > 8) {
+                        cancelLongPress();
+                    }
+                }, { passive: true });
+
+                document.addEventListener('touchend', cancelLongPress, { passive: true });
+                document.addEventListener('touchcancel', cancelLongPress, { passive: true });
+
+                // Suppress browser context menu and accidental link clicks after long-press activates
+                document.addEventListener('contextmenu', function(e) {
+                    if (longPressedJustFired) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                }, true);
+
+                document.addEventListener('click', function(e) {
+                    if (longPressedJustFired) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                }, true);
+            })();
+
+            // Universal Interceptor: Ensure all external & target="_blank" links open in external browser on native Android
+            document.addEventListener('click', function(e) {
+                var link = e.target.closest('a[href]');
+                if (!link) return;
+
+                // If user clicked an action button inside the link, do not intercept
+                if (e.target.closest('button, [data-ff-menu-trigger], .ff-quick-btn, .toggle-star, .ff-checkbox, .ff-menu-btn')) return;
+
+                var href = link.getAttribute('href');
+                if (!href || href === '#' || href.startsWith('javascript:') || href.startsWith('#')) return;
+
+                var isTargetBlank = link.getAttribute('target') === '_blank';
+                var isExternal = false;
+                try {
+                    var parsed = new URL(href, window.location.href);
+                    if (parsed.origin !== window.location.origin) {
+                        isExternal = true;
+                    }
+                } catch(err) {
+                    if (href.startsWith('http://') || href.startsWith('https://')) {
+                        isExternal = true;
+                    }
+                }
+
+                var isNative = !!(window.FileFusionAndroidBrowser || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || (navigator.userAgent && navigator.userAgent.includes('FileFusionApp')));
+
+                if (isNative && (isTargetBlank || isExternal)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openInBrowser(href);
+                }
+            });
 
             // Intercept internal link navigation to show non-blocking progress bar
             document.addEventListener('click', function(e) {
@@ -667,6 +857,19 @@
                             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                         </svg>
                     </button>
+
+                    @php($ffUnread = Auth::check() ? \App\Models\UserNotification::unreadCount(Auth::id()) : 0)
+                    <a href="{{ route('panel.notifications') }}" class="ff-icon-btn" style="position: relative;"
+                        aria-label="Notifications{{ $ffUnread ? ", {$ffUnread} new" : '' }}">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                        @if ($ffUnread)
+                            <span style="position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #e0392e; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center;">{{ $ffUnread > 99 ? '99+' : $ffUnread }}</span>
+                        @endif
+                    </a>
 
                     <div class="ff-topbar-sep"></div>
 

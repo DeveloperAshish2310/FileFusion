@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AccountAlerts;
 use App\Helpers\Encryptor;
 use App\Models\Category;
 use App\Models\CategoryShare;
@@ -134,6 +135,7 @@ class UniversalShareController extends Controller
 
         // Increment click count
         $share->increment('click_count');
+        AccountAlerts::shareOpened('link', $share->id, $share->user_id);
 
         $link = $share->link;
         $decryptedTitle = Encryptor::decrypt($link->title) ?: 'Saved Bookmark';
@@ -144,7 +146,7 @@ class UniversalShareController extends Controller
     }
 
     // =========================================================================
-    // 2. PASSWORD VAULT SHARING (ZERO-KNOWLEDGE / BURN-AFTER-READING)
+    // 2. PASSWORD VAULT SHARING (BURN-AFTER-READING)
     // =========================================================================
 
     public function createPasswordShare(Request $request): JsonResponse
@@ -204,7 +206,7 @@ class UniversalShareController extends Controller
 
         return response()->json([
             'ok' => 1,
-            'message' => 'Zero-knowledge secret share generated.',
+            'message' => 'Secret share generated.',
             'share' => [
                 'id' => encrypt($share->id),
                 'share_token' => $shareToken,
@@ -263,6 +265,7 @@ class UniversalShareController extends Controller
 
         // Increment reveal count
         $share->increment('reveal_count');
+        AccountAlerts::shareOpened('password', $share->id, $share->user_id, 'viewed');
 
         // Burn payload if configured
         if ($share->burn_after_reading) {
@@ -364,6 +367,7 @@ class UniversalShareController extends Controller
         }
 
         $share->increment('view_count');
+        AccountAlerts::shareOpened('category', $share->id, $share->user_id);
 
         $cat = $share->category;
 
