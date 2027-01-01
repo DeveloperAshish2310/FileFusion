@@ -58,6 +58,6 @@ class Session {
     final uri = Uri.tryParse(text);
     if (uri == null || uri.host.isEmpty) return null;
     // Plain http would expose passwords, so only test builds allow it
-    return uri.isScheme('https') || (kDebugMode && uri.isScheme('http')) ? text : null;
+    return uri.isScheme('https') || (!kReleaseMode && uri.isScheme('http')) ? text : null;
   }
 }

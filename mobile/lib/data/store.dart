@@ -195,9 +195,10 @@ class Store extends ChangeNotifier {
 
   /// Items to show, newest first.
   List<Item> list(String entity, {bool hidden = false, String search = ''}) {
-    final words = search.toLowerCase().split(' ').where((w) => w.isNotEmpty);
+    final words = search.toLowerCase().split(' ').where((w) => w.isNotEmpty).toList();
     return _items[entity]!.values.where((i) {
       if (i.deleted || (i.hidden && !hidden)) return false;
+      if (words.isEmpty) return true;
       // Passwords themselves are never searched
       final haystack = ['title', 'name', 'url', 'description', 'tags', 'username', 'notes'].map(i.text).join(' ').toLowerCase();
       return words.every(haystack.contains);
@@ -329,6 +330,7 @@ class Store extends ChangeNotifier {
 
   Future<void> setSetting(String name, String value) async {
     await db.insert('settings', {'name': name, 'value': value}, conflictAlgorithm: ConflictAlgorithm.replace);
+    if (settings[name] == value) return;
     settings[name] = value;
     notifyListeners();
   }

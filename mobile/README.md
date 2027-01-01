@@ -5,7 +5,7 @@ Flutter app for Android. Works offline and syncs with the website. Design: `docs
 ## Build
     flutter build apk --release
 
-The APK is `build/app/outputs/flutter-apk/app-release.apk`. It uses https://files.ashishkumar.info; for another server add `--dart-define=SERVER=https://...`, or tap the server name on the login screen. Plain `http://` works only in debug builds.
+The APK is `build/app/outputs/flutter-apk/app-release.apk`. It uses https://files.ashishkumar.info; for another server add `--dart-define=SERVER=https://...`, or tap the server name on the login screen. Plain `http://` works only in debug and profile builds. Use `--profile` to try the app on a phone with a local server: debug builds are slow.
 
 The server needs the `add_mobile_app_sync_columns` migration.
 

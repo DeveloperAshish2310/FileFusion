@@ -69,7 +69,11 @@ class Ff {
 const headingFont = 'Outfit';
 TextStyle heading(double size, {FontWeight weight = FontWeight.w700}) => TextStyle(fontFamily: headingFont, fontSize: size, fontWeight: weight, letterSpacing: -0.4, height: 1.25);
 
-ThemeData appTheme(Brightness brightness) {
+/// Made once. A new theme on every store change would rebuild and animate the whole app.
+final _themes = {for (final b in Brightness.values) b: _makeTheme(b)};
+ThemeData appTheme(Brightness brightness) => _themes[brightness]!;
+
+ThemeData _makeTheme(Brightness brightness) {
   final ff = brightness == Brightness.dark ? Ff.dark : Ff.light;
   final colors = ColorScheme.fromSeed(seedColor: accent, brightness: brightness).copyWith(
     primary: accent,
