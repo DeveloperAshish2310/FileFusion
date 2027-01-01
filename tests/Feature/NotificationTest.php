@@ -156,6 +156,20 @@ class NotificationTest extends TestCase
         $this->assertDatabaseCount('user_notifications', 1);
     }
 
+    public function test_sign_in_does_not_wait_for_the_alert(): void
+    {
+        $this->phone();
+        $this->user->forceFill(['password' => bcrypt('secret12')])->save();
+        // Runs as the response leaves, which is before deferred work
+        $sentBefore = null;
+        \Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, function () use (&$sentBefore) {
+            $sentBefore = count(Http::recorded());
+        });
+        $this->postJson('/api/v1/app/login', ['email' => 'a@example.com', 'password' => 'secret12'])->assertOk();
+        $this->assertSame(0, $sentBefore);
+        $this->assertSame(['🔐 Security Alert: New Sign-in'], $this->titles());
+    }
+
     public function test_app_sign_in_is_named_in_the_alert(): void
     {
         $this->user->forceFill(['password' => bcrypt('secret12')])->save();

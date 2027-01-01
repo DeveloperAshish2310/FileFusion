@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Notifications about things that happen to an account on the website.
@@ -46,20 +45,13 @@ class AccountAlerts
         }
     }
 
-    /** Sent after the response, so nobody waits for Google. */
     private static function send(int $userId, string $title, string $body, string $type): void
     {
-        defer(function () use ($userId, $title, $body, $type) {
-            try {
-                PushNotificationService::sendToUser($userId, [
-                    'title' => $title,
-                    'body' => $body,
-                    'tag' => "{$type}-" . now()->getTimestampMs(),
-                    'data' => ['type' => $type],
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning("Could not send the {$type} alert: {$e->getMessage()}");
-            }
-        }, always: true);
+        PushNotificationService::sendLater($userId, [
+            'title' => $title,
+            'body' => $body,
+            'tag' => "{$type}-" . now()->getTimestampMs(),
+            'data' => ['type' => $type],
+        ]);
     }
 }

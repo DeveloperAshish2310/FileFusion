@@ -14,12 +14,18 @@ class SecurityAlertService
 {
     /**
      * Dispatch multi-device push notification, security email, and audit log for a login event.
+     * Done after the response: looking up the place, Google and the mail server can take seconds.
      */
     public static function dispatchLoginAlert(User $user, ?Request $request = null): void
     {
+        $request ??= request();
+        defer(fn () => self::sendLoginAlert($user, $request), always: true);
+    }
+
+    private static function sendLoginAlert(User $user, Request $request): void
+    {
         try {
-            $req = $request ?: request();
-            $details = self::resolveClientDetails($req);
+            $details = self::resolveClientDetails($request);
 
             $ip = $details['ip'];
             $browser = $details['browser'];

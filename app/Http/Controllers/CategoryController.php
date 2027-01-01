@@ -118,7 +118,7 @@ class CategoryController extends Controller
             try {
                 $ua = $request->header('User-Agent', '');
                 $origin = str_contains($ua, 'Android') ? 'Android Device' : (str_contains($ua, 'Windows') ? 'Windows PC' : (str_contains($ua, 'iPhone') || str_contains($ua, 'Mac') ? 'Apple Device' : 'Web Session'));
-                \App\Services\PushNotificationService::sendToUser($user->id, [
+                \App\Services\PushNotificationService::sendLater($user->id, [
                     'title' => '🛡️ Vault Security Alert',
                     'body' => "Secret Categories Vault unlocked on {$origin}. Session active.",
                     'url' => route('panel.categories.index', ['type' => 'hidden']),

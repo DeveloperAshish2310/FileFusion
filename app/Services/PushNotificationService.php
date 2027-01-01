@@ -39,6 +39,20 @@ class PushNotificationService
     }
 
     /**
+     * Same as sendToUser, but after the response, so nobody waits for Google.
+     */
+    public static function sendLater(int $userId, array $payload): void
+    {
+        defer(function () use ($userId, $payload) {
+            try {
+                self::sendToUser($userId, $payload);
+            } catch (\Throwable $e) {
+                Log::warning('[PushNotificationService] Could not send: ' . $e->getMessage());
+            }
+        }, always: true);
+    }
+
+    /**
      * Saves it for the notifications page and sends it to all active devices of a user
      */
     public static function sendToUser(int $userId, array $payload): array
