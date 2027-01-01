@@ -536,6 +536,8 @@ class AdminController extends Controller
         FileShare::where('user_id', $user->id)->orWhere('recipient_user_id', $user->id)->delete();
 
         // 4. Delete user record
+        \App\Models\UserDevice::where('user_id', $user->id)->delete();
+        rescue(fn () => \App\Models\UserNotification::where('user_id', $user->id)->delete(), null, false);
         $user->delete();
 
         Log::warning("User permanently deleted by Super Admin", [

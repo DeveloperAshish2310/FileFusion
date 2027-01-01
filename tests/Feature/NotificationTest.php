@@ -163,6 +163,26 @@ class NotificationTest extends TestCase
         $this->assertStringContainsString('Sign-in from FileFusion app (Android)', UserNotification::first()->body);
     }
 
+    public function test_migration_finishes_a_half_made_table_and_keeps_its_rows(): void
+    {
+        UserNotification::record($this->user->id, ['title' => 'Kept']);
+        \Schema::table('user_notifications', fn ($table) => $table->dropIndex(['user_id', 'read_at']));
+        (require database_path('migrations/2027_01_02_000001_create_user_notifications_table.php'))->up();
+        $this->assertTrue(\Schema::hasIndex('user_notifications', ['user_id', 'read_at']));
+        $this->assertSame('Kept', UserNotification::first()->title);
+    }
+
+    public function test_deleting_a_user_removes_their_notifications(): void
+    {
+        $this->phone();
+        UserNotification::record($this->user->id, ['title' => 'x']);
+        $admin = User::factory()->create(['status' => 1, 'role' => 'super_admin', 'account_type' => '1']);
+        $this->actingAs($admin);
+        app(\App\Http\Controllers\AdminController::class)->deleteUser(request(), $this->user->id);
+        $this->assertDatabaseCount('user_notifications', 0);
+        $this->assertDatabaseCount('user_devices', 0);
+    }
+
     public function test_everything_works_before_the_migration_has_run(): void
     {
         \Schema::drop('user_notifications');
