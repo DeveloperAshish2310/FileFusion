@@ -14,21 +14,39 @@ use Illuminate\Support\Facades\Storage;
 
 class CronController extends Controller
 {
+    /** Request attribute marking calls made by our own CLI. HTTP clients cannot set attributes. */
+    private const INTERNAL = 'cron.internal';
+
     /**
-     * Verify CRON security token if configured in environment.
+     * Build the request that CLI commands use to call these jobs without a key.
+     */
+    public static function internalRequest(): Request
+    {
+        $request = new Request();
+        $request->attributes->set(self::INTERNAL, true);
+
+        return $request;
+    }
+
+    /**
+     * Allow our own CLI, or HTTP callers that present CRON_SECRET. Without a secret, HTTP is refused.
      */
     protected function verifyCronToken(Request $request): bool
     {
-        $expectedSecret = env('CRON_SECRET', env('CRON_KEY'));
+        if ($request->attributes->get(self::INTERNAL) === true) {
+            return true;
+        }
+
+        $expectedSecret = config('app.cron_secret');
         if (empty($expectedSecret)) {
-            return true; // Open if secret is not set in dev
+            return false;
         }
 
         $providedSecret = $request->query('key')
             ?: $request->header('X-Cron-Key')
             ?: $request->bearerToken();
 
-        return hash_equals((string) $expectedSecret, (string) $providedSecret);
+        return is_string($providedSecret) && hash_equals((string) $expectedSecret, $providedSecret);
     }
 
     /**

@@ -115,6 +115,9 @@ return [
         ),
     ],
 
+    // Key required by the HTTP /cron/* endpoints. They are refused while this is empty.
+    'cron_secret' => env('CRON_SECRET') ?: env('CRON_KEY'),
+
     /*
     |--------------------------------------------------------------------------
     | Maintenance Mode Driver
