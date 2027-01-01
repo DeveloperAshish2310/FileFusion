@@ -161,7 +161,6 @@ class PushNotificationService
             ];
 
             $clientOptions = [
-                'verify' => false,
                 'timeout' => 15,
             ];
 
@@ -292,8 +291,7 @@ class PushNotificationService
                 $message['data'] = array_map('strval', $payload['data']);
             }
 
-            $response = Http::withoutVerifying()
-                ->withToken($accessToken)
+            $response = Http::withToken($accessToken)
                 ->post($endpoint, ['message' => $message]);
 
             if ($response->successful()) {
@@ -331,7 +329,7 @@ class PushNotificationService
         try {
             $channelId = (string) ($payload['channelId'] ?? 'filefusion_default_channel');
 
-            $response = Http::withoutVerifying()->withHeaders([
+            $response = Http::withHeaders([
                 'Authorization' => 'key=' . $fcmServerKey,
                 'Content-Type'  => 'application/json',
             ])->post('https://fcm.googleapis.com/fcm/send', [
@@ -405,7 +403,7 @@ class PushNotificationService
             openssl_sign($signingInput, $signature, $privateKey, OPENSSL_ALGO_SHA256);
             $jwt = $signingInput . '.' . rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
 
-            $res = Http::withoutVerifying()->asForm()->post($sa['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
+            $res = Http::asForm()->post($sa['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $jwt,
             ]);
