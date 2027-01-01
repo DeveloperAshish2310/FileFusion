@@ -403,8 +403,13 @@ Route::prefix('panel')->name('panel.')->middleware([Auth::class])->group(functio
         Route::post('/backups/test-remote-connection', [AdminController::class, 'testRemoteConnection'])->name('backups.test.remote');
         // Mobile & Push Notification Testing Engine
         Route::get('/notifications', [AdminController::class, 'notificationsTester'])->name('notifications');
+        Route::post('/notifications/send', [AdminController::class, 'sendNotification'])->middleware('throttle:20,1')->name('notifications.send');
         Route::get('/notifications-tester', [AdminController::class, 'notificationsTester'])->name('notifications.tester');
     });
+
+    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications');
+    Route::post('/notifications/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
+    Route::delete('/notifications', [\App\Http\Controllers\NotificationController::class, 'clear'])->name('notifications.clear');
 
     Route::get('/user/activity-logs', [AuditLogController::class, 'userActivity'])->name('user.activityLogs');
 

@@ -8,6 +8,7 @@ import 'screens/auth.dart';
 import 'screens/files.dart';
 import 'screens/home.dart';
 import 'screens/links.dart';
+import 'screens/notifications.dart';
 import 'screens/passwords.dart';
 import 'screens/tasks.dart';
 import 'widgets/common.dart';
@@ -113,6 +114,13 @@ class _ShellState extends State<Shell> {
     App.instance.lock.addListener(_takeShared);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Reminders.askPermission();
+      await Push.listen(
+        onOpen: () {
+          App.instance.sync.soon();
+          if (mounted) open<void>(context, const NotificationsScreen());
+        },
+        onArrive: App.instance.sync.soon,
+      );
       await _takeShared();
     });
   }

@@ -858,6 +858,19 @@
                         </svg>
                     </button>
 
+                    @php($ffUnread = Auth::check() ? \App\Models\UserNotification::unreadCount(Auth::id()) : 0)
+                    <a href="{{ route('panel.notifications') }}" class="ff-icon-btn" style="position: relative;"
+                        aria-label="Notifications{{ $ffUnread ? ", {$ffUnread} new" : '' }}">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                        @if ($ffUnread)
+                            <span style="position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #e0392e; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center;">{{ $ffUnread > 99 ? '99+' : $ffUnread }}</span>
+                        @endif
+                    </a>
+
                     <div class="ff-topbar-sep"></div>
 
                     <div class="ff-dropdown-wrap" data-ff-menu>

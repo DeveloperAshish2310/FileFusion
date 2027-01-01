@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
 use App\Models\User;
+use App\Models\UserDevice;
 use App\Services\AuditLogger;
 use App\Services\RegistrationService;
 use App\Services\SecurityAlertService;
@@ -116,6 +117,26 @@ class AppAuthController extends Controller
     {
         $request->attributes->get('api_token')->delete();
         AuditLogger::auth('logout', "User signed out of the app: {$request->user()->email}", 'info', [], $request->user());
+
+        return response()->json(['success' => true]);
+    }
+
+    /** Where to send this phone's notifications. */
+    public function device(Request $request): JsonResponse
+    {
+        $data = $request->validate(['push_token' => 'required|string|max:1000']);
+        $token = $request->attributes->get('api_token');
+
+        // The same phone may have been used by another account before
+        UserDevice::where('push_token', $data['push_token'])->where('device_uuid', '!=', $token->token_id)->delete();
+        UserDevice::updateOrCreate(['user_id' => $token->user_id, 'device_uuid' => $token->token_id], [
+            'device_name' => Str::after($token->name, 'FileFusion app: '),
+            'platform' => UserDevice::APP,
+            'push_type' => 'fcm',
+            'push_token' => $data['push_token'],
+            'is_active' => true,
+            'last_active_at' => now(),
+        ]);
 
         return response()->json(['success' => true]);
     }

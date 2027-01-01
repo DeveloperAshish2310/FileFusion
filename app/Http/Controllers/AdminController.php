@@ -42,6 +42,36 @@ class AdminController extends Controller
     }
 
     /**
+     * Sends a message to the phones and browsers of one user, or of everyone.
+     */
+    public function sendNotification(Request $request)
+    {
+        $data = $request->validate([
+            'to' => 'required|in:all,user',
+            'email' => 'required_if:to,user|nullable|email|exists:users,email',
+            'title' => 'required|string|max:100',
+            'body' => 'required|string|max:500',
+        ]);
+
+        set_time_limit(300);
+        $payload = ['title' => $data['title'], 'body' => $data['body'], 'tag' => 'message-' . now()->getTimestampMs(), 'data' => ['type' => 'message']];
+        $users = $sent = $devices = 0;
+        foreach (User::when($data['to'] === 'user', fn ($q) => $q->where('email', $data['email']))->lazyById() as $user) {
+            if (!$user->isActive()) {
+                continue;
+            }
+            $result = \App\Services\PushNotificationService::sendToUser($user->id, $payload);
+            $users++;
+            $sent += $result['sent'];
+            $devices += $result['total'];
+        }
+        $summary = "Sent to {$users} " . Str::plural('user', $users) . ". It reached {$sent} of {$devices} phones and browsers.";
+        \App\Services\AuditLogger::admin('notification.sent', "{$summary} Title: {$data['title']}", 'success');
+
+        return back()->with('success', $summary);
+    }
+
+    /**
      * Dedicated Notification Testing Center for Mobile App & Browser Notifications.
      */
     public function notificationsTester()

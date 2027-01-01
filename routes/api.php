@@ -16,6 +16,7 @@ Route::prefix('v1/app')->controller(\App\Http\Controllers\Api\AppAuthController:
 // Mobile app, signed in
 Route::prefix('v1/app')->middleware(['api.token:app'])->group(function () {
     Route::post('/logout', [\App\Http\Controllers\Api\AppAuthController::class, 'logout']);
+    Route::post('/device', [\App\Http\Controllers\Api\AppAuthController::class, 'device']);
     Route::post('/sync', \App\Http\Controllers\Api\AppSyncController::class);
     Route::post('/upload', [\App\Http\Controllers\FileController::class, 'uploadaction']);
 });

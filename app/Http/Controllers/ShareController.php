@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AccountAlerts;
 use App\Helpers\FileEncryptor;
 use App\Models\FileModal;
 use App\Models\FileShare;
@@ -405,6 +406,10 @@ class ShareController extends Controller
         $ownerName = $share->is_anonymous ? null : ($share->owner->name ?? 'File Fusion User');
         $ownerEmail = $share->is_anonymous ? null : ($share->owner->email ?? null);
 
+        if (!$isExpired && !$isLimitReached) {
+            AccountAlerts::shareOpened('file', $share->id, $share->user_id);
+        }
+
         return view('public.share_download', compact(
             'share',
             'file',
@@ -469,6 +474,7 @@ class ShareController extends Controller
 
         // Increment download count
         $share->recordDownload();
+        AccountAlerts::shareOpened('file', $share->id, $share->user_id, 'downloaded');
 
         return FileEncryptor::streamDecrypted(
             $filePath,

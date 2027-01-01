@@ -21,7 +21,9 @@ class App extends ChangeNotifier with WidgetsBindingObserver {
     };
     store.addListener(_storeChanged);
     sync.addListener(() {
-      if (sync.state == SyncState.idle) files.removeOrphans();
+      if (sync.state != SyncState.idle) return;
+      files.removeOrphans();
+      if (api case final api?) Push.register(api);
     });
   }
 
@@ -43,6 +45,7 @@ class App extends ChangeNotifier with WidgetsBindingObserver {
     final app = instance = App(session, await Session.openStore());
     if (app.signedIn) await app.lock.start();
     await Reminders.start();
+    await Push.start();
     WidgetsBinding.instance.addObserver(app);
     Connectivity().onConnectivityChanged.listen((_) => app.sync.soon());
     app._timer = Timer.periodic(const Duration(minutes: 2), (_) => app.sync.run());
@@ -94,6 +97,7 @@ class App extends ChangeNotifier with WidgetsBindingObserver {
     final client = api;
     await BackgroundSync.stop();
     await session.clear();
+    await Push.stop();
     try {
       await client?.post('/app/logout', null, timeout: const Duration(seconds: 5));
     } on ApiException catch (e) {

@@ -134,7 +134,7 @@ class ApiFileController extends Controller
         ]);
 
         // Update user's used storage counter
-        $user->increment('storage_used', $fileSize);
+        $user->addStorageUsage($fileSize);
 
         $encId = encrypt($fileRecord->id);
 

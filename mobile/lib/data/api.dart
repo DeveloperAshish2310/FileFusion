@@ -28,7 +28,7 @@ class Api {
       baseUrl: '$server/api/v1',
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 60),
-      headers: {'Accept': 'application/json', if (token != null) 'Authorization': 'Bearer $token'},
+      headers: {'Accept': 'application/json', 'User-Agent': 'FileFusion app (Android; Mobile)', if (token != null) 'Authorization': 'Bearer $token'},
     ),
   );
 

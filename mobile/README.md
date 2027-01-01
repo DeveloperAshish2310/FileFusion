@@ -9,6 +9,11 @@ The APK is `build/app/outputs/flutter-apk/app-release.apk`. It uses https://file
 
 The server needs the `add_mobile_app_sync_columns` migration.
 
+## Notifications
+- Task reminders are set on the phone, so they work offline.
+- The Notifications page is filled by each sync (`lib/screens/notifications.dart`). The server needs the `create_user_notifications_table` migration for it.
+- Sign-ins, vault unlocks, opened shares, storage and admin messages come from the website through Firebase. The build reads `../android/app/google-services.json` (not in git); without it only reminders work. The server needs `storage/app/firebase/firebase_credentials.json`.
+
 ## Signing
 Release builds are signed with this PC's debug key. Android only installs an update signed with the same key, so make a real key before giving the app to others or using the Play Store.
 
@@ -20,7 +25,7 @@ Write its screen, then add one line to `appTools` in `lib/screens/tools.dart`. I
 - `lib/widgets/panel.dart`: top bar, side menu and tabs
 - `lib/data/store.dart`: the encrypted phone database
 - `lib/data/sync.dart`: sync and uploads
-- `lib/data/phone.dart`: app lock, files, reminders, background sync
+- `lib/data/phone.dart`: app lock, files, reminders, notifications, background sync
 - `lib/screens/`: the screens
 
 ## Test

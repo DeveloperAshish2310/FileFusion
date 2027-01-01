@@ -303,6 +303,7 @@ class CronController extends Controller
                     'url' => $url,
                     'tag' => 'todo-reminder-' . $task->id,
                     'channelId' => 'filefusion_high_priority_v2',
+                    'skipApp' => true, // the app sets its own reminders
                     'data' => [
                         'type' => 'todo_reminder',
                         'task_id' => $task->id,
@@ -361,6 +362,7 @@ class CronController extends Controller
                     'url' => $url,
                     'tag' => 'todo-deadline-' . $task->id,
                     'channelId' => 'filefusion_high_priority_v2',
+                    'skipApp' => true, // the app sets its own reminders
                     'data' => [
                         'type' => 'todo_deadline',
                         'task_id' => $task->id,

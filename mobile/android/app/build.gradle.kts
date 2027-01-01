@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -29,6 +31,18 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Firebase settings from the old app's file, which is not in git. Without it the app works, but gets no notifications from the server.
+        val firebase = rootProject.file("../../android/app/google-services.json")
+        if (firebase.exists()) {
+            val json = JsonSlurper().parse(firebase) as Map<*, *>
+            val project = json["project_info"] as Map<*, *>
+            val client = (json["client"] as List<*>).first() as Map<*, *>
+            resValue("string", "google_app_id", (client["client_info"] as Map<*, *>)["mobilesdk_app_id"] as String)
+            resValue("string", "google_api_key", ((client["api_key"] as List<*>).first() as Map<*, *>)["current_key"] as String)
+            resValue("string", "gcm_defaultSenderId", project["project_number"] as String)
+            resValue("string", "project_id", project["project_id"] as String)
+        }
     }
 
     buildTypes {

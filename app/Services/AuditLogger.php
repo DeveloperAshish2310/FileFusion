@@ -187,7 +187,9 @@ class AuditLogger
 
         // Browser
         $browser = 'Unknown Browser';
-        if (preg_match('/edg/i', $ua)) {
+        if (str_starts_with($ua, 'FileFusion app')) {
+            $browser = 'FileFusion app';
+        } elseif (preg_match('/edg/i', $ua)) {
             $browser = 'Edge';
         } elseif (preg_match('/chrome|crios/i', $ua)) {
             $browser = 'Chrome';

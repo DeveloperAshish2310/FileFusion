@@ -6,6 +6,7 @@ import '../app.dart';
 import '../screens/files.dart' show showUploadMenu;
 import '../screens/home.dart' show SearchScreen, SettingsScreen;
 import '../screens/links.dart' show CategoriesTab, LinkForm, openLink;
+import '../screens/notifications.dart';
 import '../screens/passwords.dart' show PasswordForm;
 import '../screens/tasks.dart' show TaskForm;
 import '../screens/tools.dart' show appTools;
@@ -46,26 +47,35 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
   Widget _bar(BuildContext context) {
     final ff = Ff.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final unread = newNotifications();
     final words = (App.instance.store.settings['user_name'] ?? '').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    Widget square(IconData icon, String label, VoidCallback onTap) => Tooltip(
+      message: label,
+      child: Material(
+        color: ff.input,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: ff.border),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(width: 38, height: 38, child: Icon(icon, size: 17, color: ff.text)),
+        ),
+      ),
+    );
     return AppBar(
       toolbarHeight: 64,
       leadingWidth: 64,
       leading: IconButton(tooltip: 'Menu', icon: const Icon(LucideIcons.menu, size: 23), color: ff.text, onPressed: Scaffold.of(context).openDrawer),
       actions: [
-        Tooltip(
-          message: dark ? 'Light mode' : 'Dark mode',
-          child: Material(
-            color: ff.input,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: ff.border),
-            ),
-            child: InkWell(
-              onTap: () => App.instance.store.setSetting('theme', dark ? 'light' : 'dark'),
-              child: SizedBox(width: 38, height: 38, child: Icon(dark ? LucideIcons.sun : LucideIcons.moon, size: 17, color: ff.text)),
-            ),
-          ),
+        square(dark ? LucideIcons.sun : LucideIcons.moon, dark ? 'Light mode' : 'Dark mode', () => App.instance.store.setSetting('theme', dark ? 'light' : 'dark')),
+        const SizedBox(width: 10),
+        Badge(
+          isLabelVisible: unread > 0,
+          label: Text('$unread'),
+          backgroundColor: const Color(0xFFE0392E),
+          child: square(LucideIcons.bell, 'Notifications', () => open(context, const NotificationsScreen())),
         ),
         Container(width: 1, height: 22, margin: const EdgeInsets.symmetric(horizontal: 10), color: ff.border),
         Semantics(
@@ -246,6 +256,7 @@ class SideMenu extends StatelessWidget {
                   children: [
                     title('MENU'),
                     page(LucideIcons.house, 'Dashboard', Pages.home),
+                    screen(LucideIcons.bell, 'Notifications', () => const NotificationsScreen()),
                     page(LucideIcons.tag, 'List Categories', Pages.categories),
                     item(LucideIcons.listPlus, 'Add Categories', () => CategoriesTab.add(panel)),
                     title('APP TOOLS'),

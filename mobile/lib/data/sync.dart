@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -112,7 +113,11 @@ class SyncEngine extends ChangeNotifier {
       }
     });
 
-    final reply = await client.post('/app/sync', {'changes': changes, 'known': known});
+    final reply = await client.post('/app/sync', {
+      'changes': changes,
+      'known': known,
+      'notifications_read': store.readNotifications,
+    });
     final more = await store.db.transaction((txn) async {
       // Signed out while waiting: this data must not land in the next account
       if (startedAs != await account(txn)) return null;
@@ -123,6 +128,11 @@ class SyncEngine extends ChangeNotifier {
     for (final field in user.entries) {
       await store.setSetting('user_${field.key}', '${field.value}');
     }
+    final notifications = (reply['notifications'] as List? ?? []).cast<Json>();
+    await store.setSetting('notifications', jsonEncode(notifications));
+    // Kept until the website has them, also the ones marked during this request
+    final unread = {for (final n in notifications) if (n['read'] != true) n['id']};
+    await store.setReadNotifications(store.readNotifications.where(unread.contains));
     await store.reload();
     return more;
   }

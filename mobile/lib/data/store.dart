@@ -335,6 +335,11 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Marked as read on this phone, and not yet on the website.
+  List<int> get readNotifications => (jsonDecode(settings['read_notifications'] ?? '[]') as List).cast<int>();
+
+  Future<void> setReadNotifications(Iterable<int> ids) => setSetting('read_notifications', jsonEncode(ids.toList()));
+
   Future<void> clear() async {
     for (final table in ['items', 'uploads', 'local_files']) {
       await db.delete(table);

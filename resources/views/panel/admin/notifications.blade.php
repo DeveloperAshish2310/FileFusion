@@ -27,6 +27,40 @@
         </div>
     </div>
 
+    {{-- Send a message to users --}}
+    <div class="ff-card" style="padding: 24px; margin-bottom: 24px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Send a message to users</h3>
+        <p style="font-size: 13px; color: var(--ff-muted); margin-bottom: 18px;">Goes to the phone app and to browsers with notifications turned on. Everyone also finds it on their Notifications page.</p>
+        @if ($errors->any())
+            <p style="font-size: 13px; color: #e0392e; margin-bottom: 14px;">{{ $errors->first() }}</p>
+        @endif
+        <form method="POST" action="{{ route('panel.admin.notifications.send') }}">
+            @csrf
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
+                <div>
+                    <label for="send-to" style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">Send to</label>
+                    <select id="send-to" name="to" class="ff-input" style="width: 100%;">
+                        <option value="user">One user</option>
+                        <option value="all" @selected(old('to') === 'all')>Everyone</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="send-email" style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">User's email (for one user)</label>
+                    <input type="email" id="send-email" name="email" class="ff-input" value="{{ old('email') }}" style="width: 100%;">
+                </div>
+            </div>
+            <div style="margin-bottom: 14px;">
+                <label for="send-title" style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">Title</label>
+                <input type="text" id="send-title" name="title" class="ff-input" maxlength="100" value="{{ old('title') }}" style="width: 100%;" required>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <label for="send-body" style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">Message</label>
+                <textarea id="send-body" name="body" class="ff-input" rows="3" maxlength="500" style="width: 100%; font-size: 13px; resize: vertical;" required>{{ old('body') }}</textarea>
+            </div>
+            <button type="submit" class="ff-btn is-primary" style="background: #6366f1; border-color: #6366f1;">Send message</button>
+        </form>
+    </div>
+
     {{-- System & Environment Diagnostic Banner --}}
     <div class="ff-card" style="padding: 20px; margin-bottom: 24px; border-left: 4px solid #6366f1;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">

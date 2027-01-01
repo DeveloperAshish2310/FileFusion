@@ -30,6 +30,12 @@ class ApiToken extends Model
         'is_app' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        // A signed-out phone must not get any more notifications
+        static::deleted(fn (self $token) => UserDevice::where('user_id', $token->user_id)->where('device_uuid', $token->token_id)->delete());
+    }
+
     /**
      * User relationship.
      */

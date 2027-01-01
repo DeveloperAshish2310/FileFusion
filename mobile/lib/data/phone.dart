@@ -1,6 +1,10 @@
+// The website sends to push tokens. The new registration IDs would need another message format there.
+// ignore_for_file: deprecated_member_use
 import 'dart:async';
 import 'dart:io';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -194,7 +198,10 @@ class Reminders {
   static const _limit = 50;
   static String _scheduled = '';
 
-  static Future<void> start() => _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+  static Future<void> start() => _plugin.initialize(
+    settings: const InitializationSettings(android: AndroidInitializationSettings('ic_stat_filefusion')),
+    onDidReceiveNotificationResponse: (response) => response.payload == Push._payload ? Push._opened() : null,
+  );
 
   static Future<void> askPermission() async => _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
 
@@ -248,6 +255,86 @@ class Reminders {
         androidScheduleMode: exact ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
+  }
+}
+
+/// Notifications sent by the website through Firebase: sign-ins, opened shares, storage, messages.
+class Push {
+  /// The names are fixed by the website.
+  static const _channels = [
+    AndroidNotificationChannel('filefusion_security', 'Security alerts', importance: Importance.max),
+    AndroidNotificationChannel('filefusion_high_priority_v2', 'Account alerts and messages', importance: Importance.high),
+  ];
+  static const _payload = 'push';
+  static bool _ready = false;
+  static String? _registered;
+  static void Function()? _onOpen;
+  static void Function()? _onArrive;
+
+  static void _opened() => _onOpen?.call();
+
+  /// Calls [onOpen] when one is tapped, also if that started the app, and [onArrive] when one comes while the app is open.
+  static Future<void> listen({required void Function() onOpen, required void Function() onArrive}) async {
+    _onOpen = onOpen;
+    _onArrive = onArrive;
+    if (_ready && await FirebaseMessaging.instance.getInitialMessage() != null) onOpen();
+  }
+
+  static Future<void> start() async {
+    try {
+      await Firebase.initializeApp();
+      final android = Reminders._plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      for (final channel in _channels) {
+        await android?.createNotificationChannel(channel);
+      }
+      FirebaseMessaging.onMessage.listen(_show);
+      FirebaseMessaging.onMessageOpenedApp.listen((_) => _opened());
+      FirebaseMessaging.instance.onTokenRefresh.listen((_) => _registered = null);
+      _ready = true;
+    } catch (e) {
+      debugPrint('Push is not available: $e'); // built without the Firebase file, or a phone without Google services
+    }
+  }
+
+  /// Tells the website where to send this phone's notifications. Done once for each start and account.
+  static Future<void> register(Api api) async {
+    if (!_ready || _registered == api.token) return;
+    _registered = api.token;
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null) throw ApiException('No push token');
+      await api.post('/app/device', {'push_token': token});
+    } catch (e) {
+      _registered = null; // tried again after the next sync
+      debugPrint('Push was not registered: $e');
+    }
+  }
+
+  static Future<void> stop() async {
+    _registered = null;
+    if (!_ready) return;
+    try {
+      await FirebaseMessaging.instance.deleteToken().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('Push token was not removed: $e');
+    }
+  }
+
+  /// Android shows them by itself, except while the app is open.
+  static Future<void> _show(RemoteMessage message) async {
+    final notification = message.notification;
+    if (notification == null) return;
+    _onArrive?.call();
+    final channel = _channels.firstWhere((c) => c.id == notification.android?.channelId, orElse: () => _channels.last);
+    await Reminders._plugin.show(
+      id: message.messageId.hashCode & 0x7fffffff,
+      title: notification.title,
+      body: notification.body,
+      payload: _payload,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(channel.id, channel.name, importance: channel.importance, priority: Priority.high),
+      ),
+    );
   }
 }
 
