@@ -38,7 +38,7 @@ Log into your FileFusion Admin / Developer account and open the live testing con
 
 ## 📑 API Highlights & Capabilities
 
-- **🔐 Zero-Knowledge Envelope Encryption**: Files and credentials remain AES-256 encrypted at rest; decrypted streams are served on-demand via authenticated tokens.
+- **🔐 Envelope Encryption**: Files and credentials remain AES-256 encrypted at rest; decrypted streams are served on-demand via authenticated tokens.
 - **🛡️ Anti-Enumeration Identifiers**: All resource IDs are tamper-proof Laravel-encrypted strings (anti-IDOR).
 - **🌐 Universal Sharing Engine**: Programmatically generate 1-time self-destructing links, password-protected guest links, anonymous transfers, and duration-expiring URLs.
 - **🤖 MCP & AI Agent Ready**: Seamlessly bridge your cloud storage and password vault to Cursor, Claude Desktop, and Antigravity agents.
