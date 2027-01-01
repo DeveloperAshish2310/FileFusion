@@ -175,6 +175,15 @@ class MobileAppTest extends TestCase
         $this->assertSame(0, Password::count());
     }
 
+    public function test_a_category_and_its_link_can_be_deleted_together(): void
+    {
+        [$cat, $link] = [(string) Str::uuid(), (string) Str::uuid()];
+        $res = $this->sync([$this->change('categories', $cat, ['title' => 'C']), $this->change('links', $link, ['title' => 'L', 'url' => 'https://a.test', 'category' => $cat])]);
+        $delete = fn (string $entity, string $uuid) => ['entity' => $entity, 'uuid' => $uuid, 'action' => 'delete', 'version' => $res->json("changed.{$entity}.0.version")];
+
+        $this->assertSame(['ok', 'ok'], array_column($this->sync([$delete('categories', $cat), $delete('links', $link)])->json('results'), 'status'));
+    }
+
     public function test_repeating_task_advances_once_when_the_phone_retries(): void
     {
         $this->sync([$this->change('tasks', $id = (string) Str::uuid(), ['title' => 'T', 'due_date' => '2027-02-01 00:00', 'repeat_interval' => 'daily'])]);

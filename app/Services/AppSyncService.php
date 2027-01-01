@@ -26,7 +26,6 @@ use Illuminate\Support\Str;
  */
 class AppSyncService
 {
-    /** In the order changes are applied: items come after the groups they point to. */
     private const MODELS = [
         'categories' => Category::class,
         'collections' => TodoCollection::class,
@@ -100,8 +99,14 @@ class AppSyncService
 
     public function apply(array $changes): array
     {
-        $order = array_flip(array_keys(self::MODELS));
-        uasort($changes, fn ($a, $b) => $order[$a['entity']] <=> $order[$b['entity']]);
+        // Groups are saved before the items that point to them, and deleted after them.
+        // Deleting a group changes its items, which would make their own changes look outdated.
+        $rank = function (array $change): int {
+            $isGroup = in_array($change['entity'], ['categories', 'collections'], true);
+
+            return $change['action'] === 'delete' ? ($isGroup ? 3 : 0) : ($isGroup ? 1 : 2);
+        };
+        uasort($changes, fn ($a, $b) => $rank($a) <=> $rank($b));
 
         $results = [];
         foreach ($changes as $index => $change) {
