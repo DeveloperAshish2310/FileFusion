@@ -2106,9 +2106,9 @@
     "semantic_hash": ""
   },
   "mobile/android/app/build.gradle.kts": {
-    "mtime": 1798826188.9768417,
-    "seen": 1798827406.0268364,
-    "ast_hash": "86b0561f5e81dcb3c6632c10eae7bc4e",
+    "mtime": 1798829056.4179869,
+    "seen": 1798829313.769778,
+    "ast_hash": "f4d3c8d545e3d08e92f4cd23ae1feb96",
     "semantic_hash": ""
   },
   "mobile/android/app/src/main/kotlin/io/filefusion/mobile/MainActivity.kt": {
@@ -2148,9 +2148,9 @@
     "semantic_hash": ""
   },
   "mobile/lib/data/session.dart": {
-    "mtime": 1798820454.7108793,
-    "seen": 1798820746.0149457,
-    "ast_hash": "bae55771666daa75de395e4341b19352",
+    "mtime": 1798829056.4179869,
+    "seen": 1798829313.769778,
+    "ast_hash": "33838db20126d50026cae7f2d316a7d6",
     "semantic_hash": ""
   },
   "mobile/lib/data/store.dart": {
@@ -2226,9 +2226,9 @@
     "semantic_hash": ""
   },
   "mobile/pubspec.yaml": {
-    "mtime": 1798826024.399487,
-    "seen": 1798827406.0268364,
-    "ast_hash": "224a4fe94c77a3b51f5b16acef15ddc7",
+    "mtime": 1798829056.4179869,
+    "seen": 1798829313.769778,
+    "ast_hash": "19227569aed1e68cfe3f4979637f834f",
     "semantic_hash": ""
   },
   "mobile/test/sync_test.dart": {
@@ -2250,9 +2250,9 @@
     "semantic_hash": ""
   },
   "mobile/README.md": {
-    "mtime": 1798827378.489358,
-    "seen": 1798827406.0268364,
-    "ast_hash": "075fae0de7710936daadcc1aa1097f36",
+    "mtime": 1798829056.419492,
+    "seen": 1798829313.769778,
+    "ast_hash": "11affddd07dc1850d58e2e0d97e16aa3",
     "semantic_hash": ""
   },
   "mobile/assets/fonts/Inter-OFL.txt": {

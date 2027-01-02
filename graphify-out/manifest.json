@@ -204,15 +204,15 @@
     "semantic_hash": "8e90d50cf418f6fdc5f516ef49dd1904"
   },
   "app/Http/Controllers/AuthController.php": {
-    "mtime": 1798815656.9837973,
-    "seen": 1798819523.4358616,
-    "ast_hash": "4a30304a95e89aa338d999c2f26f189f",
+    "mtime": 1798913500.780573,
+    "seen": 1798913598.1648347,
+    "ast_hash": "bf7d97986d090a25dbfeafdabfbe802f",
     "semantic_hash": ""
   },
   "app/Http/Controllers/CategoryController.php": {
-    "mtime": 1798828791.2653062,
-    "seen": 1798828817.5811148,
-    "ast_hash": "ef68f14e9006631db0a2671d3a9880e8",
+    "mtime": 1798913500.7785666,
+    "seen": 1798913598.1648347,
+    "ast_hash": "4836ede0f0d982a5d55d95b6a75c79d6",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Controller.php": {
@@ -234,9 +234,9 @@
     "semantic_hash": "929def5c843f941b5145f296e6cba9a9"
   },
   "app/Http/Controllers/FileController.php": {
-    "mtime": 1798828791.2627933,
-    "seen": 1798828817.5811148,
-    "ast_hash": "a941bea39fd7248dc76c69b7c298a6d1",
+    "mtime": 1798913500.7775633,
+    "seen": 1798913598.1648347,
+    "ast_hash": "1b7e05143e77e0f840c77d92be321110",
     "semantic_hash": ""
   },
   "app/Http/Controllers/ForgotPasswordController.php": {
@@ -246,15 +246,15 @@
     "semantic_hash": "fcef39fbee417fa0580a90fdeeec73c0"
   },
   "app/Http/Controllers/LinkController.php": {
-    "mtime": 1798828791.2627933,
-    "seen": 1798828817.5811148,
-    "ast_hash": "9f6fc9a88449ce8a33c24acaf0a159e1",
+    "mtime": 1798913500.7775633,
+    "seen": 1798913598.1648347,
+    "ast_hash": "a45b8e5d01bfe6322b344bce7d0c8685",
     "semantic_hash": ""
   },
   "app/Http/Controllers/PasswordController.php": {
-    "mtime": 1798828791.2643006,
-    "seen": 1798828817.5811148,
-    "ast_hash": "b46dbfa8b65d7b807798fae170bdacd4",
+    "mtime": 1798913500.7785666,
+    "seen": 1798913598.1648347,
+    "ast_hash": "f2bfa48d5de874c08b4857667597d488",
     "semantic_hash": ""
   },
   "app/Http/Controllers/PwaController.php": {
@@ -270,28 +270,28 @@
     "semantic_hash": "56b0b7e6c40accf068337ec85fc3efb7"
   },
   "app/Http/Controllers/SettingsController.php": {
-    "mtime": 1788084553.9306972,
-    "seen": 1794331079.5539918,
-    "ast_hash": "79a40656cd140ba8b0ac03095c0d3cc1",
-    "semantic_hash": "79a40656cd140ba8b0ac03095c0d3cc1"
+    "mtime": 1798913500.7795732,
+    "seen": 1798913598.1648347,
+    "ast_hash": "cf2518832f31adbdaa23d2a6e8f19ccc",
+    "semantic_hash": ""
   },
   "app/Http/Controllers/ShareController.php": {
-    "mtime": 1798826135.6104856,
-    "seen": 1798827406.025836,
-    "ast_hash": "d4ac94fb198292ae7af4199b9ba00364",
+    "mtime": 1798913500.7795732,
+    "seen": 1798913598.1648347,
+    "ast_hash": "06f71aa052e99a2f166e7830c7f9b490",
     "semantic_hash": ""
   },
   "app/Http/Controllers/TodoController.php": {
-    "mtime": 1787764458.0756433,
-    "seen": 1794331079.5539918,
-    "ast_hash": "59394f245afb94cc5e07b98792dae751",
-    "semantic_hash": "59394f245afb94cc5e07b98792dae751"
+    "mtime": 1798913500.7785666,
+    "seen": 1798913598.1648347,
+    "ast_hash": "2410ccba5cb24d00ff92ef67acc6096f",
+    "semantic_hash": ""
   },
   "app/Http/Controllers/TwoFactorController.php": {
-    "mtime": 1792320965.1636226,
-    "seen": 1794331079.5539918,
-    "ast_hash": "9bdefd718fe8fe16f4276db85ec3b9c9",
-    "semantic_hash": "9bdefd718fe8fe16f4276db85ec3b9c9"
+    "mtime": 1798913500.7795732,
+    "seen": 1798913598.1648347,
+    "ast_hash": "153633889094ab2c591edc0ff4e48898",
+    "semantic_hash": ""
   },
   "app/Http/Controllers/UniversalShareController.php": {
     "mtime": 1798826135.6359446,
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/WebsiteController.php": {
-    "mtime": 1798813129.1030972,
-    "seen": 1798814055.0742838,
-    "ast_hash": "8efb492811150d93e3c1716e4de13016",
+    "mtime": 1798913500.7795732,
+    "seen": 1798913598.1648347,
+    "ast_hash": "894fa0315610928e04fd5799af6db5ee",
     "semantic_hash": ""
   },
   "app/Http/Middleware/Auth.php": {
@@ -1242,10 +1242,10 @@
     "semantic_hash": "a74def1c673d3a38bde04dbbf0885d09"
   },
   "resources/views/panel/hidden-files.blade.php": {
-    "mtime": 1788197895.919343,
-    "seen": 1794331079.5539918,
-    "ast_hash": "f8d2fe62c14cadf9facd38119b6ae262",
-    "semantic_hash": "f8d2fe62c14cadf9facd38119b6ae262"
+    "mtime": 1798913500.7830842,
+    "seen": 1798913598.1648347,
+    "ast_hash": "8accfec45afeb1858ed81fe36317dae1",
+    "semantic_hash": ""
   },
   "resources/views/panel/hidden-links-login.blade.php": {
     "mtime": 1788084614.5332088,
@@ -1254,10 +1254,10 @@
     "semantic_hash": "ecab7f667b493de5458e43027340a887"
   },
   "resources/views/panel/hidden-links.blade.php": {
-    "mtime": 1788199149.1091404,
-    "seen": 1794331079.5539918,
-    "ast_hash": "1829d63e9e75b200f6f6a9e3508511ee",
-    "semantic_hash": "1829d63e9e75b200f6f6a9e3508511ee"
+    "mtime": 1798913500.7840846,
+    "seen": 1798913598.1648347,
+    "ast_hash": "5aac2484a48d33987ac573023e7646a2",
+    "semantic_hash": ""
   },
   "resources/views/panel/hidden-passwords-login.blade.php": {
     "mtime": 1788084623.1458666,
@@ -1266,9 +1266,9 @@
     "semantic_hash": "73e4c234f0d1a96fbc22fc2740695c12"
   },
   "resources/views/panel/hidden-passwords.blade.php": {
-    "mtime": 1798814429.8857708,
-    "seen": 1798814494.3587599,
-    "ast_hash": "ddafedeb4c1e2e00f4e8bdca34be5b3d",
+    "mtime": 1798913500.7881606,
+    "seen": 1798913598.1648347,
+    "ast_hash": "ec9ec228ca8a86c83018de865e26a6d3",
     "semantic_hash": ""
   },
   "resources/views/panel/includes/designs/navbar-1.blade.php": {
@@ -1302,10 +1302,10 @@
     "semantic_hash": "258bda2cfa348ce9b26605c20955ac73"
   },
   "resources/views/panel/includes/links-import-export-modals.blade.php": {
-    "mtime": 1787857792.1130245,
-    "seen": 1794331079.5539918,
-    "ast_hash": "15602f89ca1b8bcee7a2dfa83a2bc796",
-    "semantic_hash": "15602f89ca1b8bcee7a2dfa83a2bc796"
+    "mtime": 1798913500.7815728,
+    "seen": 1798913598.1648347,
+    "ast_hash": "e4913e01d67c1099b73994dee0121625",
+    "semantic_hash": ""
   },
   "resources/views/panel/includes/mode_switcher.blade.php": {
     "mtime": 1788198379.5128474,
@@ -1500,9 +1500,9 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1798827205.797723,
-    "seen": 1798827406.0268364,
-    "ast_hash": "b61fe25b2b08535940ed7803b4f9c931",
+    "mtime": 1798913517.414726,
+    "seen": 1798913598.1648347,
+    "ast_hash": "ddfbf0ac3979267ca409d594eedc6fc7",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -2040,9 +2040,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/EncryptedSearchTest.php": {
-    "mtime": 1798813129.1400833,
-    "seen": 1798814055.0742838,
-    "ast_hash": "b0fc225a2f9a95be06b7075b6a307988",
+    "mtime": 1798913500.7820785,
+    "seen": 1798913598.1648347,
+    "ast_hash": "718e89fe545351137069a7d03df5d23c",
     "semantic_hash": ""
   },
   "tests/Feature/FileEncryptorTest.php": {
@@ -2439,6 +2439,24 @@
     "mtime": 1798826027.5429647,
     "seen": 1798827406.0268364,
     "ast_hash": "c38aab4056563eaab8d849a2b5c027fc",
+    "semantic_hash": ""
+  },
+  "app/Services/VaultSession.php": {
+    "mtime": 1798913500.6380646,
+    "seen": 1798913598.1648347,
+    "ast_hash": "dc35db0b30e587ef0fd206c0f3b98351",
+    "semantic_hash": ""
+  },
+  "database/migrations/2027_01_02_000002_create_vault_sessions_table.php": {
+    "mtime": 1798913500.6082885,
+    "seen": 1798913598.1648347,
+    "ast_hash": "2dbd72a23fcc1f631080afe870c21484",
+    "semantic_hash": ""
+  },
+  "tests/Feature/VaultTimerTest.php": {
+    "mtime": 1798913517.414726,
+    "seen": 1798913598.1648347,
+    "ast_hash": "9034156948ed96dc805158452752f540",
     "semantic_hash": ""
   },
   "mcp-server/package-lock.json": {
