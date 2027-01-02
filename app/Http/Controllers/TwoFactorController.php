@@ -169,14 +169,7 @@ class TwoFactorController extends Controller
         }
 
         // Clear active reveal sessions so changes take effect immediately
-        session()->forget([
-            'password_reveal_authenticated',
-            'password_reveal_single_use',
-            'vault_group_authenticated',
-            'vault_group_last_activity',
-            'hidden_passwords_authenticated',
-            'hidden_passwords_last_activity',
-        ]);
+        \App\Services\VaultSession::lockEverywhere($user);
 
         $user->save();
 

@@ -1,5 +1,5 @@
 @php
-    $isVaultUnlocked = session('vault_group_authenticated') || session('hidden_links_authenticated') || session('hidden_files_authenticated');
+    $isVaultUnlocked = \App\Services\VaultSession::isUnlocked('links', 300);
 @endphp
 
 {{-- ==================== IMPORT LINKS MODAL ==================== --}}

@@ -47,9 +47,9 @@ class EncryptedSearchTest extends TestCase
         $match = $this->makeFile('Secret Report.pdf', ['is_hidden' => 1]);
         $this->makeFile('Other.pdf', ['is_hidden' => 1]);
 
-        $files = $this->actingAs($this->user)
-            ->withSession(['vault_group_authenticated' => true, 'vault_group_last_activity' => now()->timestamp])
-            ->get('/panel/hidden-files?q=report')->assertOk()->viewData('files');
+        $this->actingAs($this->user);
+        \App\Services\VaultSession::unlock();
+        $files = $this->get('/panel/hidden-files?q=report')->assertOk()->viewData('files');
 
         $this->assertSame([$match->id], $files->pluck('id')->all());
     }

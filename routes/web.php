@@ -184,7 +184,7 @@ Route::prefix('panel')->name('panel.')->middleware([Auth::class])->group(functio
     Route::get('/hidden-files-login', [FileController::class, 'hiddenFilesLogin'])->name('hiddenFilesLogin');
     Route::post('/hidden-files-auth', [FileController::class, 'hiddenFilesAuth'])->middleware(['throttle:5,1'])->name('hiddenFilesAuth');
     Route::post('/vault/biometric-unlock', [FileController::class, 'biometricVaultUnlock'])->middleware(['throttle:15,1'])->name('vault.biometricUnlock');
-    Route::get('/hidden-files', [FileController::class, 'hiddenFiles'])->name('hiddenFiles');
+    Route::get('/hidden-files', [FileController::class, 'hiddenFiles'])->middleware('cache.headers:no_store')->name('hiddenFiles');
     Route::post('/logout-hidden-files', [FileController::class, 'logoutHiddenFiles'])->name('logoutHiddenFiles');
     Route::post('/vault/extend-session', [FileController::class, 'extendHiddenFilesSession'])->name('vault.extendSession');
     Route::post('/extend-hidden-files-session', [FileController::class, 'extendHiddenFilesSession'])->name('extendHiddenFilesSession');
@@ -215,7 +215,7 @@ Route::prefix('panel')->name('panel.')->middleware([Auth::class])->group(functio
     // Hidden Links Routes
     Route::get('/hidden-links-login', [LinkController::class, 'hiddenLinksLogin'])->name('hiddenLinksLogin');
     Route::post('/hidden-links-auth', [LinkController::class, 'hiddenLinksAuth'])->middleware(['throttle:5,1'])->name('hiddenLinksAuth');
-    Route::get('/hidden-links', [LinkController::class, 'hiddenLinks'])->name('hiddenLinks');
+    Route::get('/hidden-links', [LinkController::class, 'hiddenLinks'])->middleware('cache.headers:no_store')->name('hiddenLinks');
     Route::post('/unhide-link', [LinkController::class, 'unhideLink'])->name('unhideLink');
     Route::post('/logout-hidden-links', [LinkController::class, 'logoutHiddenLinks'])->name('logoutHiddenLinks');
     Route::post('/extend-hidden-links-session', [LinkController::class, 'extendSession'])->name('extendHiddenLinksSession');
@@ -236,7 +236,7 @@ Route::prefix('panel')->name('panel.')->middleware([Auth::class])->group(functio
     // Hidden Passwords Routes
     Route::get('/hidden-passwords-login', [PasswordController::class, 'hiddenLogin'])->name('hiddenPasswordsLogin');
     Route::post('/hidden-passwords-auth', [PasswordController::class, 'hiddenAuth'])->middleware(['throttle:5,1'])->name('hiddenPasswordsAuth');
-    Route::get('/hidden-passwords', [PasswordController::class, 'hidden'])->name('hiddenPasswords');
+    Route::get('/hidden-passwords', [PasswordController::class, 'hidden'])->middleware('cache.headers:no_store')->name('hiddenPasswords');
     Route::post('/logout-hidden-passwords', [PasswordController::class, 'logoutHidden'])->name('logoutHiddenPasswords');
 
     // Secret Vault Global Auto-Lock & Beacon Invalidation

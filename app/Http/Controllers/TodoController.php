@@ -25,18 +25,7 @@ class TodoController extends Controller
      */
     protected function isVaultUnlocked(): bool
     {
-        $lifetime = (int) (Auth::user()->vault_session_lifetime ?? 15);
-        $lastActivity = session('vault_group_last_activity');
-        $isAuth = session('vault_group_authenticated', false)
-            || session('hidden_files_authenticated', false)
-            || session('hidden_links_authenticated', false)
-            || session('hidden_passwords_authenticated', false);
-
-        if ($isAuth && $lastActivity && (now()->timestamp - $lastActivity < ($lifetime * 60))) {
-            return true;
-        }
-
-        return false;
+        return \App\Services\VaultSession::isUnlocked();
     }
 
     /**

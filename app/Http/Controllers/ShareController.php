@@ -304,10 +304,7 @@ class ShareController extends Controller
         $matches = fn (?string $value) => $needle === '' || str_contains(mb_strtolower((string) $value), $needle);
 
         // Check if vault is actively unlocked
-        $sessionTimeout = $user ? $user->getVaultSessionLifetime() : 1800;
-        $lastActivity = session('vault_group_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity') ?: session('hidden_passwords_last_activity');
-        $isVaultAuth = session('vault_group_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated') || session('hidden_passwords_authenticated');
-        $isVaultUnlocked = (bool) ($isVaultAuth && $lastActivity && (now()->timestamp - $lastActivity) <= $sessionTimeout);
+        $isVaultUnlocked = \App\Services\VaultSession::isUnlocked();
 
         // 1. Files shared WITH current user
         $queryWithMe = FileShare::where('recipient_user_id', $userId)

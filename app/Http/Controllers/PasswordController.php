@@ -184,21 +184,8 @@ class PasswordController extends Controller
      */
     protected function isVaultUnlocked(): bool
     {
-        $user = Auth::user();
-        if (!$user) return false;
-
-        $isAuth = session('vault_group_authenticated') || session('hidden_passwords_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated');
-        if (!$isAuth) return false;
-
-        $lastActivity = session('vault_group_last_activity') ?: session('hidden_passwords_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity');
-        if (!$lastActivity) return true;
-
-        $sessionTimeout = method_exists($user, 'getHiddenPasswordsSessionLifetime') ? $user->getHiddenPasswordsSessionLifetime() : 1800;
-        if ($sessionTimeout === 0) {
-            $sessionTimeout = 300;
-        }
-
-        return (now()->timestamp - $lastActivity) <= $sessionTimeout;
+        // With "Ask Always" an unlock still counts for 5 minutes, so a form opened from the vault can be saved
+        return \App\Services\VaultSession::isUnlocked('passwords', 300);
     }
 
     public function edit($id)
@@ -364,14 +351,8 @@ class PasswordController extends Controller
 
     public function hiddenLogin()
     {
-        $user = Auth::user();
-        if ($user) {
-            $sessionTimeout = $user->getVaultSessionLifetime();
-            $isAuth = session('vault_group_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated') || session('hidden_passwords_authenticated');
-            $lastActivity = session('vault_group_last_activity') ?: session('hidden_passwords_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity');
-            if ($isAuth && $lastActivity && (now()->timestamp - $lastActivity) <= $sessionTimeout) {
-                return redirect()->route('panel.hiddenPasswords');
-            }
+        if (\App\Services\VaultSession::isUnlocked('passwords')) {
+            return redirect()->route('panel.hiddenPasswords');
         }
 
         return view('panel.hidden-passwords-login');
@@ -419,18 +400,8 @@ class PasswordController extends Controller
             \App\Services\AuditLogger::vault('passwords.unlock_success', "Unlocked Hidden Passwords vault successfully.", 'success', [], $user);
 
             // Establish unified vault group authentication across all vaults (Files, Links, Passwords)
-            $now = now()->timestamp;
-            session([
-                'vault_group_authenticated' => true,
-                'vault_group_last_activity' => $now,
-                'hidden_files_authenticated' => true,
-                'hidden_files_last_activity' => $now,
-                'hidden_links_authenticated' => true,
-                'hidden_links_last_activity' => $now,
-                'hidden_passwords_authenticated' => true,
-                'hidden_passwords_last_activity' => $now,
-                'password_reveal_authenticated' => time(),
-            ]);
+            \App\Services\VaultSession::unlock();
+            session(['password_reveal_authenticated' => time()]);
 
             // Broadcast live security alert to all active user devices (Phone, PC, etc.)
             try {
@@ -459,40 +430,11 @@ class PasswordController extends Controller
 
     public function hidden(Request $request = null)
     {
-        $user = Auth::user();
-        $sessionTimeout = $user ? $user->getHiddenPasswordsSessionLifetime() : 1800;
-
-        // Check if session is authenticated across vault group
-        $isAuth = session('vault_group_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated') || session('hidden_passwords_authenticated');
-        if (!$isAuth) {
-            return redirect()->route('panel.hiddenPasswordsLogin');
-        }
-
-        // Check if session has expired according to user's configured lifetime
-        $lastActivity = session('vault_group_last_activity') ?: session('hidden_passwords_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity');
-        if (!$lastActivity || (now()->timestamp - $lastActivity) > $sessionTimeout) {
-            session()->forget([
-                'vault_group_authenticated', 'vault_group_last_activity',
-                'hidden_files_authenticated', 'hidden_files_last_activity',
-                'hidden_links_authenticated', 'hidden_links_last_activity',
-                'hidden_passwords_authenticated', 'hidden_passwords_last_activity'
-            ]);
+        // The time comes from the database, and opening this page does not restart it. "Ask Always" allows just the visit after the passcode
+        if (!\App\Services\VaultSession::isUnlocked('passwords', 10)) {
             return redirect()->route('panel.hiddenPasswordsLogin')
-                ->with('error', 'Vault session expired due to inactivity. Please enter your passcode again.');
+                ->with('error', 'The vault is locked. Please enter your passcode.');
         }
-
-        // Update last activity timestamp across vault group
-        $now = now()->timestamp;
-        session([
-            'vault_group_authenticated' => true,
-            'vault_group_last_activity' => $now,
-            'hidden_files_authenticated' => true,
-            'hidden_files_last_activity' => $now,
-            'hidden_links_authenticated' => true,
-            'hidden_links_last_activity' => $now,
-            'hidden_passwords_authenticated' => true,
-            'hidden_passwords_last_activity' => $now,
-        ]);
 
         $passwords = Password::where('user_id', Auth::id())
             ->where('is_hidden', true)
@@ -500,45 +442,29 @@ class PasswordController extends Controller
             ->get()
             ->map(fn($p) => $this->formatPasswordForList($p));
 
-        $remainingTime = max(0, $sessionTimeout - (now()->timestamp - $now));
+        $remainingTime = \App\Services\VaultSession::remaining('passwords');
 
         return view('panel.hidden-passwords', compact('passwords', 'remainingTime'));
     }
 
     public function extendHiddenPasswordsSession()
     {
-        $isAuth = session('vault_group_authenticated') || session('hidden_passwords_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated');
-        if (!$isAuth) {
-            return response()->json(['ok' => 0, 'code' => 401, 'info' => 'Not authenticated', 'remaining_time' => 0]);
+        // Only while it is still open: after that the passcode is needed again
+        if (!\App\Services\VaultSession::extend('passwords')) {
+            return response()->json(['ok' => 0, 'success' => false, 'code' => 401, 'info' => 'The vault is locked', 'remaining_time' => 0]);
         }
-
-        $user = Auth::user();
-        $sessionTimeout = $user ? $user->getHiddenPasswordsSessionLifetime() : 1800;
-
-        $now = now()->timestamp;
-        session([
-            'hidden_passwords_authenticated' => true,
-            'hidden_passwords_last_activity' => $now,
-            'vault_group_last_activity' => $now,
-        ]);
 
         return response()->json([
             'ok' => 1,
-            'code' => 200,
             'success' => true,
-            'remaining_time' => $sessionTimeout
+            'code' => 200,
+            'remaining_time' => \App\Services\VaultSession::remaining('passwords'),
         ]);
     }
 
     public function logoutHidden()
     {
-        session()->forget([
-            'vault_group_authenticated', 'vault_group_last_activity',
-            'hidden_files_authenticated', 'hidden_files_last_activity',
-            'hidden_links_authenticated', 'hidden_links_last_activity',
-            'hidden_passwords_authenticated', 'hidden_passwords_last_activity',
-            'password_reveal_authenticated'
-        ]);
+        \App\Services\VaultSession::lock();
         session()->save();
         return redirect()->route('panel.hiddenPasswordsLogin')
             ->with('success', 'Vault session closed and locked.');
@@ -629,14 +555,8 @@ class PasswordController extends Controller
 
         $user = Auth::user();
         $revealTimeout = $user->getPasswordRevealLifetime();
-        $vaultTimeout = $user->getVaultSessionLifetime();
 
-        $isVaultUnlocked = (bool) (
-            (session('vault_group_authenticated') || session('hidden_passwords_authenticated')) &&
-            session('vault_group_last_activity') &&
-            ($vaultTimeout > 0) &&
-            (time() - session('vault_group_last_activity') <= $vaultTimeout)
-        );
+        $isVaultUnlocked = \App\Services\VaultSession::isUnlocked('passwords');
 
         $isRevealAuthenticated = (bool) (
             (($revealTimeout > 0) && session('password_reveal_authenticated') && (time() - session('password_reveal_authenticated') <= $revealTimeout)) ||
@@ -686,13 +606,6 @@ class PasswordController extends Controller
         // If reveal timeout is 0 (Immediate / Ask Always), ensure single use auth is cleared
         if ($revealTimeout === 0) {
             session()->forget(['password_reveal_authenticated', 'password_reveal_single_use']);
-        }
-
-        if ($password->is_hidden) {
-            session([
-                'vault_group_last_activity' => time(),
-                'hidden_passwords_last_activity' => time(),
-            ]);
         }
 
         $fieldIndex = $request->input('field_index');

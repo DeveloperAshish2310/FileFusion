@@ -94,6 +94,7 @@ class AuthController extends Controller
         if ($user) {
             \App\Services\AuditLogger::auth('logout', "User signed out: {$user->email}", 'info', [], $user);
         }
+        \App\Services\VaultSession::lock();
         Auth::logout();
         return redirect('login')->with('success', 'You have been logged out successfully.');
     }

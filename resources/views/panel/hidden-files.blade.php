@@ -342,6 +342,8 @@
             var initialRemaining = parseInt({{ $remainingTime ?? 1800 }});
             var isImmediate = initialRemaining === 0;
             var remainingSeconds = initialRemaining;
+            // Counted from the clock, so a sleeping or background tab cannot stretch the time
+            var locksAt = Date.now() + initialRemaining * 1000;
             var timerElement = document.getElementById('sessionTimer') || document.getElementById('timer-display');
             var timerBadge = document.getElementById('sessionTimerBadge') || document.getElementById('session-timer');
 
@@ -384,6 +386,7 @@
             }
 
             function updateTimer() {
+                remainingSeconds = Math.ceil((locksAt - Date.now()) / 1000);
                 if (remainingSeconds <= 0) {
                     clearInterval(timerInterval);
                     if (window.ff && window.ff.toast) {
@@ -399,7 +402,6 @@
                     timerElement.textContent = formatTime(remainingSeconds);
                 }
                 paintBadge();
-                remainingSeconds--;
             }
 
             var timerInterval = setInterval(updateTimer, 1000);
@@ -421,7 +423,7 @@
                     .then(r => r.json())
                     .then(data => {
                         if (data.ok === 1 || data.code === 200 || data.success) {
-                            remainingSeconds = data.remaining_time || 1800;
+                            locksAt = Date.now() + data.remaining_time * 1000;
                             updateTimer();
                             if (window.ff && window.ff.toast) {
                                 window.ff.toast('Vault session extended!', 'success', 2000);

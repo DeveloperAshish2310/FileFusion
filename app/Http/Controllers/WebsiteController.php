@@ -41,10 +41,7 @@ class WebsiteController extends Controller
             ->get();
 
         // Check if unified vault session is actively unlocked
-        $sessionTimeout = $user->getVaultSessionLifetime();
-        $lastActivity = session('vault_group_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity') ?: session('hidden_passwords_last_activity');
-        $isVaultAuth = session('vault_group_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated') || session('hidden_passwords_authenticated');
-        $isVaultUnlocked = (bool) ($isVaultAuth && $lastActivity && (now()->timestamp - $lastActivity) <= $sessionTimeout);
+        $isVaultUnlocked = \App\Services\VaultSession::isUnlocked();
 
         // Get shared files (shared with the user or shared by the user, non-hidden unless vault is unlocked)
         $sharedShares = FileShare::where(function ($q) use ($user) {
@@ -133,10 +130,7 @@ class WebsiteController extends Controller
         $vaultPassSet = !empty($user->vault_password_hash) || !empty($user->private_pass);
 
         // Check if unified vault session is actively unlocked
-        $sessionTimeout = $user->getVaultSessionLifetime();
-        $lastActivity = session('vault_group_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity') ?: session('hidden_passwords_last_activity');
-        $isVaultAuth = session('vault_group_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated') || session('hidden_passwords_authenticated');
-        $isVaultUnlocked = (bool) ($isVaultAuth && $lastActivity && (now()->timestamp - $lastActivity) <= $sessionTimeout);
+        $isVaultUnlocked = \App\Services\VaultSession::isUnlocked();
 
         $hiddenFilesCount = 0;
         $hiddenLinksCount = 0;
@@ -147,7 +141,7 @@ class WebsiteController extends Controller
             $hiddenFilesCount = FileModal::where('user_id', $user->id)->where('is_trashed', 0)->where('is_hidden', 1)->count();
             $hiddenLinksCount = Links::where('user_id', $user->id)->where('is_trashed', 0)->where('is_hidden', 1)->count();
             $hiddenPasswordsCount = Password::where('user_id', $user->id)->where('is_hidden', true)->count();
-            $vaultRemainingTime = max(0, $sessionTimeout - (now()->timestamp - $lastActivity));
+            $vaultRemainingTime = \App\Services\VaultSession::remaining();
         }
 
         // Get latest passwords (last 4, non-hidden only, decrypted)
@@ -779,12 +773,7 @@ class WebsiteController extends Controller
      */
     protected function isVaultUnlocked(): bool
     {
-        $user = Auth::user();
-        if (!$user) return false;
-        $sessionTimeout = method_exists($user, 'getVaultSessionLifetime') ? $user->getVaultSessionLifetime() : 1800;
-        $isAuth = session('vault_group_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated') || session('hidden_passwords_authenticated');
-        $lastActivity = session('vault_group_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_links_last_activity') ?: session('hidden_passwords_last_activity');
-        return (bool) ($isAuth && $lastActivity && (now()->timestamp - $lastActivity) <= $sessionTimeout);
+        return \App\Services\VaultSession::isUnlocked();
     }
 
     public function checkHiddenStatus()
@@ -832,17 +821,7 @@ class WebsiteController extends Controller
         }
 
         if ($isValid) {
-            $now = now()->timestamp;
-            session([
-                'vault_group_authenticated' => true,
-                'vault_group_last_activity' => $now,
-                'hidden_files_authenticated' => true,
-                'hidden_files_last_activity' => $now,
-                'hidden_links_authenticated' => true,
-                'hidden_links_last_activity' => $now,
-                'hidden_passwords_authenticated' => true,
-                'hidden_passwords_last_activity' => $now,
-            ]);
+            \App\Services\VaultSession::unlock();
 
             return response()->json([
                 'ok' => 1,
@@ -1318,18 +1297,7 @@ class WebsiteController extends Controller
      */
     public function lockVault(Request $request)
     {
-        session()->forget([
-            'vault_group_authenticated',
-            'vault_group_last_activity',
-            'hidden_files_authenticated',
-            'hidden_files_last_activity',
-            'hidden_links_authenticated',
-            'hidden_links_last_activity',
-            'hidden_passwords_authenticated',
-            'hidden_passwords_last_activity',
-            'hidden_categories_authenticated',
-            'hidden_categories_last_activity',
-        ]);
+        \App\Services\VaultSession::lock();
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -1346,18 +1314,7 @@ class WebsiteController extends Controller
      */
     public function lockVaultBeacon(Request $request)
     {
-        session()->forget([
-            'vault_group_authenticated',
-            'vault_group_last_activity',
-            'hidden_files_authenticated',
-            'hidden_files_last_activity',
-            'hidden_links_authenticated',
-            'hidden_links_last_activity',
-            'hidden_passwords_authenticated',
-            'hidden_passwords_last_activity',
-            'hidden_categories_authenticated',
-            'hidden_categories_last_activity',
-        ]);
+        \App\Services\VaultSession::lock();
 
         return response('', 204);
     }

@@ -12,16 +12,7 @@ class CategoryController extends Controller
 {
     public function isVaultUnlocked()
     {
-        $user = Auth::user();
-        if (!$user) return false;
-
-        $isAuth = session('vault_group_authenticated') || session('hidden_files_authenticated') || session('hidden_links_authenticated') || session('hidden_passwords_authenticated');
-        $lastActivity = session('vault_group_last_activity') ?: session('hidden_links_last_activity') ?: session('hidden_files_last_activity') ?: session('hidden_passwords_last_activity');
-
-        if (!$isAuth || !$lastActivity) return false;
-
-        $sessionTimeout = method_exists($user, 'getVaultSessionLifetime') ? $user->getVaultSessionLifetime() : 1800;
-        return (now()->timestamp - $lastActivity) <= $sessionTimeout;
+        return \App\Services\VaultSession::isUnlocked();
     }
 
     public function index(Request $request)
@@ -102,17 +93,8 @@ class CategoryController extends Controller
         }
 
         if ($isValid) {
-            session([
-                'vault_group_authenticated' => true,
-                'vault_group_last_activity' => now()->timestamp,
-                'hidden_files_authenticated' => true,
-                'hidden_files_last_activity' => now()->timestamp,
-                'hidden_links_authenticated' => true,
-                'hidden_links_last_activity' => now()->timestamp,
-                'hidden_passwords_authenticated' => true,
-                'hidden_passwords_last_activity' => now()->timestamp,
-                'password_reveal_authenticated' => time(),
-            ]);
+            \App\Services\VaultSession::unlock();
+            session(['password_reveal_authenticated' => time()]);
 
             // Broadcast live security alert to all active user devices (Phone, PC, etc.)
             try {
